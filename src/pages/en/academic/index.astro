@@ -1,0 +1,384 @@
+---
+import PageLayout from '@/layouts/CommonPage.astro'
+import {
+  Button,
+  Icon,
+  PublicationSection,
+  ResearchProjectSection,
+  SimpleIcon
+} from '@/components/user'
+import lackFigure from '@/assets/academic/lack-figure.png'
+import config from '@/site-config'
+
+const orcidUrl = (config.personal as any)?.orcid || 'https://orcid.org/0009-0009-2755-1236'
+
+const headings = [
+  { depth: 2, slug: 'about-me', text: 'About Me' },
+  { depth: 2, slug: 'research-interests', text: 'Research Interests' },
+  { depth: 2, slug: 'news', text: 'News' },
+  { depth: 2, slug: 'research', text: 'Research Experience' },
+  { depth: 2, slug: 'publications', text: 'Publications & Patent' },
+  { depth: 2, slug: 'open-source-projects', text: 'Open-source Systems' },
+  { depth: 2, slug: 'honors', text: 'Honors & Awards' }
+]
+
+const newsItems = [
+  {
+    date: '2026.09',
+    lead: 'Postgraduate destination update:',
+    body: ' Institute of Computing Technology, Chinese Academy of Sciences (ICT, CAS), through recommendation-based admission.'
+  },
+  {
+    date: '2026.07',
+    lead: 'Completed a research internship at the National University of Defense Technology.',
+    body: ' Worked on ROS2 control, PyBullet grasping simulation, and real/sim interaction data collection for a wheeled robot.'
+  },
+  {
+    date: '2026.04',
+    lead: 'LACK was indexed by SCI.',
+    body: ' The paper was published in Information Sciences 735, Article 123077.'
+  },
+  {
+    date: '2026.04',
+    lead: 'Completed a research internship at UESTC Shenzhen.',
+    body: ' Studied cross-modal knowledge transfer, VLM decoupling, and efficient compression for multimodal VLA agents.'
+  },
+  {
+    date: '2026.01',
+    lead: 'LACK was published online.',
+    body: ' The work studies adaptive clustering and approximate nearest-neighbor search with a learning-augmented policy.'
+  }
+]
+
+const honors = [
+  { year: '2026', title: 'National Scholarship', tag: 'National' },
+  { year: '2025', title: 'ACM / ICPC Asia Regional Contest, Nanjing - Bronze Medal', tag: 'Bronze' },
+  {
+    year: '2025',
+    title: 'CCPC National Invitational Contest, Zhengzhou - Bronze Medal',
+    tag: 'Bronze'
+  },
+  { year: '2025', title: 'CCPC Northeast Invitational Contest - Bronze Medal', tag: 'Bronze' },
+  {
+    year: '2025',
+    title: 'CCCC Collegiate Computer Programming Contest National Finals - Silver Medal',
+    tag: 'Silver'
+  }
+]
+---
+
+<PageLayout
+  title='Academic'
+  {headings}
+  info={config.integ?.waline?.enable ? { slug: '/en/academic', hideComment: true } : undefined}
+>
+  <h2 id='about-me'>About Me<a class='anchor' href='#about-me'>#</a></h2>
+  <p>
+    I am an undergraduate student in <strong>Computer Science and Technology at Heilongjiang University</strong> (2023–2027) and an incoming graduate student at the <strong>Institute of Computing Technology, Chinese Academy of Sciences (ICT, CAS)</strong> via recommendation-based admission (starting September 2026). My research interests center on <strong>embodied intelligence</strong>, with a focus on <strong>vision-language-action (VLA)</strong> models and <strong>world action models (WAM)</strong>.
+  </p>
+  <p>
+    I am interested in agents that go beyond visual-language understanding to predict environmental dynamics, plan actions in latent space, and interact reliably with the physical world through real-to-simulation data loops. My current experience spans <strong>model compression, knowledge distillation, robot control, simulation</strong>, and <strong>approximate nearest-neighbor search</strong>.
+  </p>
+  <blockquote>
+    <p>
+      Research principle: turn complex systems into observable, reasoned, and verifiable parts, then bring them back to the physical world.
+    </p>
+  </blockquote>
+
+  <div class='not-prose my-5 flex flex-wrap gap-2.5'>
+    <Button
+      title='GitHub (@jnlin-re)'
+      class='w-fit'
+      href='https://github.com/jnlin-re'
+      target='_blank'
+      rel='noopener noreferrer'
+    >
+      <Icon class='size-4' name='github' slot='before' />
+    </Button>
+    <Button
+      title='ORCID (0009-0009-2755-1236)'
+      class='w-fit'
+      href={orcidUrl}
+      target='_blank'
+      rel='noopener noreferrer'
+    >
+      <SimpleIcon class='size-4' size='16' name='orcid' slot='before' />
+    </Button>
+    <Button title='linjunnuo@qq.com' class='w-fit' href='mailto:linjunnuo@qq.com'>
+      <Icon class='size-4' name='email' slot='before' />
+    </Button>
+  </div>
+
+  <h2 id='research-interests'>
+    Research Interests<a class='anchor' href='#research-interests'>#</a>
+  </h2>
+  <div class='not-prose grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'>
+    {
+      [
+        {
+          title: 'VLA & Cross-Modal Compression',
+          description:
+            'VLM weight decoupling and reorganization, Logit KD + Vision KD cross-modal knowledge distillation, and joint action-head fine-tuning for multimodal VLA policies.',
+          icon: 'pytorch'
+        },
+        {
+          title: 'World Action Models & Sim-to-Real Loops',
+          description:
+            'Latent-space dynamics prediction and action planning (WAM), grounded in ROS2 real-robot actuation and PyBullet / MuJoCo closed-loop simulation pipelines.',
+          icon: 'ros'
+        },
+        {
+          title: 'Heterogeneous Embodied Systems & Whole-Body Control',
+          description:
+            'Cross-chip benchmarking across cloud A100, edge Jetson Orin, and RISC-V control boards, real-time deadline profiling, and humanoid whole-body control deployment.',
+          icon: 'riscv'
+        }
+      ].map((interest) => (
+        <div class='group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all hover:border-foreground/25 hover:shadow-md'>
+          <div class='flex items-start gap-3.5'>
+            <div class='flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 transition-colors group-hover:bg-primary/20'>
+              <SimpleIcon
+                class='size-5 text-primary transition-transform duration-300 group-hover:scale-110'
+                size='20'
+                name={interest.icon}
+              />
+            </div>
+            <div class='flex-1'>
+              <h3 class='mb-1.5 mt-0 text-base font-semibold leading-snug text-foreground transition-colors group-hover:text-primary'>
+                {interest.title}
+              </h3>
+              <p class='m-0 text-sm leading-relaxed text-muted-foreground'>
+                {interest.description}
+              </p>
+            </div>
+          </div>
+        </div>
+      ))
+    }
+  </div>
+
+  <h2 id='news'>News<a class='anchor' href='#news'>#</a></h2>
+  <div class='not-prose rounded-xl border border-border bg-card px-5 py-3'>
+    <ul class='m-0 list-none divide-y divide-border/60 p-0'>
+      {
+        newsItems.map((item) => (
+          <li class='flex flex-col gap-1 py-3 text-sm sm:flex-row sm:items-baseline sm:gap-4'>
+            <span class='shrink-0 font-mono text-xs font-semibold text-primary sm:w-20'>
+              {item.date}
+            </span>
+            <p class='m-0 leading-relaxed text-muted-foreground'>
+              <strong class='font-medium text-foreground'>{item.lead}</strong>
+              {item.body}
+            </p>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+
+  <h2 id='research'>Research Experience<a class='anchor' href='#research'>#</a></h2>
+  <div class='not-prose space-y-4'>
+    <div class='rounded-xl border border-border bg-card p-5 transition-all hover:border-foreground/25 hover:shadow-md'>
+      <div class='mb-2 flex flex-wrap items-baseline justify-between gap-2'>
+        <h3 class='m-0 text-lg font-semibold text-foreground'>
+          National University of Defense Technology · Embodied Control and Sim-to-Real Data Loop
+        </h3>
+        <span class='font-mono text-xs font-medium text-muted-foreground'>2026.06 - 2026.07</span>
+      </div>
+      <p class='mb-2.5 mt-0 text-sm text-muted-foreground'>
+        Mentor:{' '}
+        <a
+          href='https://www.zhuchenyang.net/'
+          target='_blank'
+          rel='noopener noreferrer'
+          class='font-medium text-primary hover:underline'
+        >
+          Prof. Chenyang Zhu
+        </a>
+      </p>
+      <p class='m-0 text-sm leading-relaxed text-muted-foreground'>
+        Integrated ROS2 chassis control, sensor access, and real-robot debugging; built a PyBullet
+        grasping environment; and collected real/sim interaction data for later{' '}
+        <strong class='font-medium text-foreground'>VLA fine-tuning</strong> and closed-loop
+        research.
+      </p>
+    </div>
+
+    <div class='rounded-xl border border-border bg-card p-5 transition-all hover:border-foreground/25 hover:shadow-md'>
+      <div class='mb-2 flex flex-wrap items-baseline justify-between gap-2'>
+        <h3 class='m-0 text-lg font-semibold text-foreground'>
+          UESTC Shenzhen · Multimodal VLA Model Compression
+        </h3>
+        <span class='font-mono text-xs font-medium text-muted-foreground'>2025.10 - 2026.04</span>
+      </div>
+      <p class='mb-2.5 mt-0 text-sm text-muted-foreground'>
+        Mentor:{' '}
+        <a
+          href='https://xiangkunhe.github.io/'
+          target='_blank'
+          rel='noopener noreferrer'
+          class='font-medium text-primary hover:underline'
+        >
+          Prof. Xiangkun He
+        </a>
+      </p>
+      <p class='mb-3 mt-0 text-sm leading-relaxed text-muted-foreground'>
+        Decoupled and reorganized <strong class='font-medium text-foreground'>VLM weights</strong>{' '}
+        from SimLingo / ReCogDrive-related models, then used{' '}
+        <strong class='font-medium text-foreground'>Logit KD + Vision KD</strong> and action-head
+        fine-tuning. CE Loss decreased from{' '}
+        <strong class='font-medium text-foreground'>3.1851 to 2.0031</strong>, and Perplexity from{' '}
+        <strong class='font-medium text-foreground'>24.17 to 7.41</strong>.
+      </p>
+      <div class='flex flex-wrap gap-2'>
+        <span class='rounded-md border border-primary/30 bg-primary/10 px-2.5 py-0.5 font-mono text-xs font-medium text-primary'>
+          CE Loss: 3.1851 → 2.0031
+        </span>
+        <span class='rounded-md border border-primary/30 bg-primary/10 px-2.5 py-0.5 font-mono text-xs font-medium text-primary'>
+          Perplexity: 24.17 → 7.41
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <h2 id='publications'>Publications & Patent<a class='anchor' href='#publications'>#</a></h2>
+  <PublicationSection
+    publications={[
+      {
+        title:
+          'LACK: Adaptive k-means Clustering with Learning-augmented Policy for Approximate K Nearest Neighbor Search',
+        authors: [
+          { name: 'Zhihao Chen' },
+          { name: 'Junnuo Lin', isMe: true },
+          { name: 'Lingli Li', homepage: 'https://jsj.hlju.edu.cn/info/1100/2128.htm' },
+          { name: 'Yongnan Liu' }
+        ],
+        venue: 'Information Sciences, Volume 735, Article 123077',
+        year: '2026',
+        type: 'journal',
+        status: 'published',
+        badge: 'SCI',
+        teaser: lackFigure,
+        teaserAlt: 'LACK Figure 1: Importance-aware k-means compared with standard k-means in AKNNs',
+        roleNote:
+          'Second author. Contributed the experimental pipeline, including baseline reproduction, comparative and ablation studies, hyperparameter and scalability analysis, and writing the experimental section.',
+        links: [
+          {
+            type: 'sciencedirect',
+            href: 'https://www.sciencedirect.com/science/article/abs/pii/S0020025526000083'
+          }
+        ]
+      }
+    ]}
+  />
+
+  <div class='not-prose mt-4 rounded-xl border border-border bg-card p-4 sm:p-5 transition-all hover:border-foreground/25 hover:shadow-md'>
+    <div class='mb-2 flex flex-wrap items-center gap-2'>
+      <span class='rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900/60 dark:text-amber-200'>
+        Invention Patent · Under Review
+      </span>
+      <span class='rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary'>
+        First Inventor
+      </span>
+    </div>
+    <h3 class='mb-1 mt-0 text-base font-semibold text-foreground sm:text-lg'>
+      An Adaptive K-Means Clustering Method Based on a Learning-Augmented Framework
+    </h3>
+    <p class='m-0 text-sm text-muted-foreground'>
+      Learning-augmented adaptive clustering partitioning method for approximate nearest-neighbor search.
+    </p>
+  </div>
+
+  <h2 id='open-source-projects'>
+    Open-source Systems<a class='anchor' href='#open-source-projects'>#</a>
+  </h2>
+  <ResearchProjectSection
+    class='not-prose'
+    projects={[
+      {
+        image: 'embodied-chip-bench.jpg',
+        title: 'EmbodiedChipBench',
+        category: 'Heterogeneous Systems Benchmark · 4 Platforms × 12 Algorithms',
+        status: 'active',
+        description:
+          'Layered cross-architecture benchmark evaluating 12 core embodied-AI algorithms (L1 3D vision, L2 VLA policies, L3 IK & safety filters, L4 whole-body control) across A100+EPYC, Jetson AGX Orin 64GB, Orin NX 16GB, and SpacemiT K3 (RISC-V), where official L4-2 Unitree G1 reaches 2,312 Hz (0.409 ms P50).',
+        links: [
+          {
+            type: 'website',
+            href: 'https://jnlin-re.github.io/embodied-chip-bench/',
+            label: 'Benchmark'
+          },
+          {
+            type: 'demo',
+            href: 'https://jnlin-re.github.io/embodied-chip-bench/#sec-g1-wbc',
+            label: 'G1 WBC'
+          },
+          {
+            type: 'github',
+            href: 'https://github.com/jnlin-re/embodied-chip-bench',
+            label: 'GitHub'
+          }
+        ]
+      },
+      {
+        image: 'g1-wbc-bench.jpg',
+        title: 'Unitree G1 Whole-Body Control Archive Study (#sec-g1-wbc)',
+        category: 'Archived Community-Reproduction Side Study (Non-L4-2)',
+        status: 'archived',
+        description:
+          'Archived community-reproduction side study (distinct from official L4-2): compares single-A100 4h-trained SuperMimic (101.7 cm airborne jump in MuJoCo, 18/19 completion) against NVIDIA SONIC v1.1, with SpacemiT K3 ONNX Runtime + MuJoCo on-board closed loop at 2.10 ms / 476.2 Hz (23+6 recorded clips).',
+        links: [
+          {
+            type: 'demo',
+            href: 'https://jnlin-re.github.io/embodied-chip-bench/#sec-g1-wbc',
+            label: '#sec-g1-wbc'
+          },
+          {
+            type: 'doc',
+            href: 'https://jnlin-re.github.io/embodied-chip-bench/g1-wbc-bench.html',
+            label: 'Report'
+          }
+        ]
+      },
+      {
+        image: 'research-loop-studio.png',
+        title: 'Research Loop Studio',
+        category: 'Closed-Loop Autonomous Research & Diagnostics Studio',
+        status: 'active',
+        description:
+          'Closed-loop multi-agent research and experiment diagnostics visualization studio for tracking iterative experiment runs, metric evolution, and failure root causes.',
+        links: [
+          {
+            type: 'website',
+            href: 'https://jnlin-re.github.io/research-loop-studio/',
+            label: 'Studio'
+          },
+          {
+            type: 'github',
+            href: 'https://github.com/jnlin-re/research-loop-studio',
+            label: 'GitHub'
+          }
+        ]
+      }
+    ]}
+  />
+
+  <h2 id='honors'>Honors & Awards<a class='anchor' href='#honors'>#</a></h2>
+  <div class='not-prose rounded-xl border border-border bg-card px-5 py-3'>
+    <ul class='m-0 list-none divide-y divide-border/60 p-0'>
+      {
+        honors.map((honor) => (
+          <li class='flex flex-wrap items-center justify-between gap-2 py-3 text-sm'>
+            <div class='flex items-baseline gap-4'>
+              <span class='font-mono text-xs font-semibold text-primary'>{honor.year}</span>
+              <span class='font-medium text-foreground'>{honor.title}</span>
+            </div>
+            <span class='rounded-md border border-border bg-muted/50 px-2 py-0.5 font-mono text-xs text-muted-foreground'>
+              {honor.tag}
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</PageLayout>

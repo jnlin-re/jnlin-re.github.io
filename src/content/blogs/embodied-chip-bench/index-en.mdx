@@ -1,0 +1,104 @@
+---
+title: "From A100 to RISC-V: 12 Embodied-AI Algorithms on 4 Chips"
+description: Benchmarking 12 embodied-AI algorithms on A100, Jetson AGX Orin, Orin NX, and SpacemiT K3, plus Unitree G1 whole-body control.
+publishDate: 2026-12-15
+updatedDate: 2026-12-16
+category: research
+tags:
+  - embodied-ai
+  - benchmark
+  - vla
+  - wbc
+  - risc-v
+language: en
+heroImage:
+  src: '../../../assets/projects/embodied-chip-bench.jpg'
+  alt: 'EmbodiedChipBench & Unitree G1 Closed-Loop Benchmark'
+  color: '#659EB9'
+---
+
+Deploying embodied AI is rarely a question of “can the model run.” The real questions are which stage of the robotics stack runs on which chip, under which numerical protocol, and still closes the loop reliably. To answer them concretely, I split the robotics stack into four layers with three representative algorithms each, and measured them under one protocol across four heterogeneous platforms. The full interactive dashboard, raw ledger, and closed-loop videos live at the [EmbodiedChipBench Interactive Dashboard](https://jnlin-re.github.io/embodied-chip-bench/); the Unitree G1 whole-body-control deep dive is at the [Unitree G1 WBC Section (`#sec-g1-wbc`)](https://jnlin-re.github.io/embodied-chip-bench/#sec-g1-wbc) and the [Dedicated G1 Technical Report](https://jnlin-re.github.io/embodied-chip-bench/g1-wbc-bench.html).
+
+## 1. Why a layered benchmark
+
+Measuring one end-to-end model cannot tell you whether the bottleneck is the vision backbone, the policy network, an inverse-kinematics QP, or a whole-body controller. The benchmark therefore uses four layers of three algorithms each, 12 in total:
+
+| Layer | Representative algorithms | Engineering question |
+|---|---|---|
+| **L1 3D Vision** | `FFS` (Fast-FoundationStereo), `VGGT-1B`, `DA3` (DA3-BASE) | Stereo matching, pose/geometry accuracy, and memory footprint |
+| **L2 VLA Policies** | `EASG`, `LingBot-VLA 2.0` (6.38B), `π₀.₅` (3.62B) | Multimodal weight capacity, action-chunk latency, and energy |
+| **L3 IK & Safety** | `Pink daqp/proxqp QP`, `PolicyIK`, `OSCBF` | 1 kHz force-control budget, zero-failure rate, constraint violations |
+| **L4 Whole-Body Control** | `GEAR-SONIC` (49.7M), official `Unitree RL Gym G1` (motion.pt 12-DoF), `OpenLoong` | 50 Hz control period, cross-chip numerical consistency, real-time margin |
+
+Six metric families cover the system end to end: task accuracy and physical closed-loop behavior, latency percentiles and deadline-miss rate, cross-chip numerical deviation, peak memory and measured bandwidth, board-level power and thermal state, and hardware counters with controlled ablations. Results report P50/P95/P99, deadline misses, peak memory, and weight SHA-256 checks rather than a single average latency number.
+
+## 2. Four platforms and measurement protocol
+
+The four platforms span the deployment spectrum from a cloud training node to a 25 W edge module and a domestic RISC-V control board:
+
+| Platform | Key specs | Measured bandwidth | Coverage |
+|---|---|---|---|
+| **NVIDIA A100 80GB + EPYC 9554** | 80GB HBM2e; 278.0 TFLOPS BF16; NVML power/energy | **1,699.4 GB/s** (HBM), 118.8 GB/s host 16T | 12/12 algorithms, 36 v2 telemetry records |
+| **Jetson AGX Orin 64GB** | MAXN 60W; 2048-core Ampere + 12×Cortex-A78AE; 64GB unified memory | **145.01 GB/s** (GPU Triad) | 24/24 measured, 12/12 full runs |
+| **Jetson Orin NX 16GB** | 25W edge module; 1024-core Ampere + 8×Cortex-A78AE; 15.28 GiB unified memory | **89.22 GB/s** (GPU) | 24/24 measured, 11 workloads pass |
+| **SpacemiT K3 (RISC-V)** | 8×X100 @2.20 GHz (two 4-core clusters) + 8×A100 IME2; RVA23 / RVV 1.0; no HW BF16; 15.6 GiB LPDDR5, no swap; no board current sensor | **21.23 GB/s** (8T LPDDR5); dual-cluster 4T 20.00, single-cluster 4T 15.48 | 21/21 measured: 4 real-time · 4 over-deadline · 4 limited |
+
+The bandwidth gap is the first physical fact: A100 HBM bandwidth is **80.1×** the measured K3 LPDDR5 bandwidth ($1699.4 / 21.23 \approx 80.1$). Combined with `zvfbfwma=false` (no hardware BF16) and only eight general-purpose X100 cores, the K3 clearly cannot host heavy vision backbones or large VLA models, but it is well suited to high-frequency, low-dimensional control loops.
+
+## 3. Platform boundaries and representative results
+
+### 3.1 Cloud reference and the 64GB edge flagship
+
+All 12 algorithms pass on the A100. NVML per-inference energy ranges from **0.137 J** for SONIC to **341.8 J** for VGGT, with idle power at 63.9–72.5 W and transient peaks of 369.6 W (VGGT) and 352.7 W (DA3). π₀.₅ with the default `n_action_steps=50` achieves **91.25%** on 160 LIBERO episodes (146/160); switching to `n=5` rolling replanning reaches **100% (20/20)** on `libero_10` at **31.5 J/block**.
+
+The Jetson AGX Orin 64GB is the only edge platform that runs the full 6.38B `LingBot-VLA 2.0`: FP32 takes 3,426 ms per block at a 29.21 GiB peak, while BF16 takes 2,193.55 ms with a 14.58 GiB CUDA peak plus 16.90 GiB host RSS (18.80 GiB unified peak). Standard and streaming loaders are bit-exact across 1,714/1,714 tensors and 6,375,907,799 elements, with forward `max_abs_diff = 0.0`.
+
+### 3.2 The 16GB edge module capacity wall
+
+The Jetson Orin NX 16GB has full 24/24 telemetry, yet only 11 workloads pass because of unified-memory capacity and allocator behavior:
+
+- `VGGT-1B` and `π₀.₅` reach VmHWM of **14.42 GiB** and **13.51 GiB**, close to the 15.28 GiB ceiling;
+- For 6.38B `LingBot-VLA 2.0`, FP32 weights need 23.91 GiB and are blocked by a capacity precheck; BF16 weights at 11.96 GiB fit in memory but hit an NvMap/CUDA allocator assertion; the same weights pass on the AGX Orin 64GB;
+- On the other hand, per-inference energy is lower: π₀.₅ uses **58.2 J** and SONIC **0.100 J** (A100: 84.0 J and 0.137 J), with measured board power between 9.89 and 22.75 W.
+
+### 3.3 The RISC-V control board niche
+
+All 21/21 SpacemiT K3 runs completed, but L1/L2 workloads are **407–5,978×** slower than on the A100: FFS takes 37.94 s yet reports EPE 0.1926 px versus 0.1927 px on the A100 (0.0001 px difference across 27 ETH3D stereo pairs); DA3 takes about 819.8 s/scene at 83.28% versus 83.25% on the A100; EASG takes 1,027.5 s for 100 tokens versus 2.525 s on the A100 (407×). Numerically the K3 is trustworthy; its compute and bandwidth say it should run control, not perception backbones.
+
+On high-frequency control, the K3 shines: `L3-1 Pink daqp` runs in 0.590 ms with a 66.92% zero-failure rate; `L3-2 PolicyIK` in 0.637 ms with a 0.02 mm cross-chip difference; `L3-3 OSCBF` runs in 0.272 ms on EPYC and cuts PyBullet constraint violations over 2,400 steps from 2,061 to 0; `L4-1 SONIC` via IME2 takes 14.90 ms (66.94 Hz) at 4T and 11.98 ms (83.46 Hz) at 8T; `OpenLoong` takes 0.843 ms for pure QP, 3.764 ms for MPC, and 2.276 ms (416 Hz) for a full tick with dynamics, missing the 1 ms deadline 100% of the time. Because the K3 has no board current sensor, board-level power is N/A, while seven thermal zones report 57–70 °C under full load.
+
+<a id="sec-g1-wbc"></a>
+
+## 4. Unitree G1 whole-body control: two distinct scopes
+
+Unitree G1 is the easiest part of the benchmark to misread, because two sets of numbers coexist on the page. They belong to different models, different training sources, and different evaluation status. Here is the strict separation.
+
+### 4.1 Official L4-2: Unitree RL Gym G1 (12-DoF)
+
+`L4-2` in the matrix is the official `motion.pt` 12-DoF policy from `Unitree RL Gym`, a formal member of the 12-algorithm matrix. On the SpacemiT K3 as TorchScript it reaches **2,312 Hz**, with **P50 0.409 ms** and **P99 0.981 ms** at 0.86 GiB RSS. The same model's P50 is 0.141 ms on the A100, 0.2910 ms on the Orin NX, and 0.5545 ms on the AGX Orin. In a standardized 60 s closed loop, the K3 walks **25.2596 m**, matching the A100 to four decimal places, with 100% survival and zero falls. This is the only source of the “2,312 Hz on K3” headline.
+
+### 4.2 Archived community-reproduction side study: SuperMimic vs NVIDIA SONIC v1.1 (29-DoF)
+
+`#sec-g1-wbc` and the standalone `g1-wbc-bench.html` present an **archived community-reproduction side study**. It is not part of the 12-algorithm matrix and not L4-2. SuperMimic has no official weights; it was self-trained for **4.0 hours / 149 million physics steps** on a single A100 as a 29-DoF whole-body policy.
+
+- **Training recipe**: starting from official `BONES-SEED 260k` weights, keeping the original Table A.2 eight analytical rewards, with no foot-plant clamping and no angular-velocity clipping, and only mild domain randomization. Because the waist `roll/pitch` and both ankles `pitch/roll` are driven by two 5020 motors through four-bar parallel pushrods, those six joint axes receive armature randomization in `[0.82, 1.22]`, with `2 × ARMATURE_5020 ≈ 0.00722 kg·m²` added in the MJCF open chain.
+- **Closed-loop performance**: across 19 dance/stunt/CMU-mocap/ice-push tasks, SuperMimic finishes **18/19** with a mean 14-body MPJPE of **66.0 mm**; SuperMimic Dyn finishes 13/19 at 113.9 mm; NVIDIA SONIC v1.1 finishes 12/19 at 124.2 mm. Its best stunt is a **101.7 cm true airborne flip** (0.60 s full flight, 34.7 mm stable landing), alongside a 47 cm jumping spin kick and an 18.6 cm sidestep.
+- **On-board closed loop**: the 8.89M-parameter policy is exported to FP32 ONNX (33.9 MiB; PyTorch-vs-ORT output difference 2.86e-6) and run on the SpacemiT K3 with `ONNX Runtime 1.24.2 + MuJoCo 3.5.0` via `SpaceMITExecutionProvider`. At 8T X100 IME it runs in **2.10 ms / 476.2 Hz** (P99 2.18 ms, jitter 0.08 ms), 8.1× faster than running SONIC v1.1 on the K3 at 16.94 ms. Even a single X100 core (1T) achieves 5.92 ms / 168.7 Hz, a 3.4× margin against the 50 Hz (20 ms) budget with 0.00% timeout. Memory is **173.8 MiB**, about 1/5.3 of SONIC (922.6 MiB); the full loop including 200 Hz MuJoCo physics is 3.24 ms/tick. Across 6/6 cross-chip closed-loop comparisons, K3 averages 70.3 mm MPJPE versus 70.6 mm on the A100, a **Δ −0.3 mm** difference with action-output cosine similarity 0.9999999.
+- **Video library**: 23 A100 three-way comparison MP4s plus 6 K3-vs-A100 MP4s make **29 closed-loop clips**, all recorded directly by the MuJoCo rigid-body contact solver on dual control stacks (SuperMimic 200 Hz / kp≈40; SONIC v1.1 500 Hz / kp≈99.1), not generated by a video model.
+
+More details are in the [Dedicated G1 Technical Report](https://jnlin-re.github.io/embodied-chip-bench/g1-wbc-bench.html), with playback and side-by-side views at the [Unitree G1 WBC Section (`#sec-g1-wbc`)](https://jnlin-re.github.io/embodied-chip-bench/#sec-g1-wbc).
+
+## 5. Four systems lessons
+
+1. **Compiler flags are not a minor detail**: the K3 Eigen ablation shows a **32.3×** gap between `rv64gcv` and `rv64gc` (2,837.4 μs down to 87.95 μs), with hardware-counter IPC rising from 0.068 to 2.28. On RISC-V edge deployments, confirming that RVV is actually vectorized beats micro-tuning one operator.
+2. **Isolate real-time control loops on a single core**: 4T OpenMP causes severe P99 tail jitter. On EPYC, SONIC at 1T has P99 8.77 ms and 0.20% deadline misses; at 4T, P99 degrades to 40.81 ms and misses rise to 21.65%. For 50 Hz whole-body control, pin one isolated core and avoid runtime thread contention.
+3. **Combine bandwidth with cluster binding**: dual-cluster 4T STREAM on the K3 rises from 15.48 GB/s on one cluster to 20.00 GB/s (+29.2%), and 21.23 GB/s at 8T. Without cross-cluster affinity, cluster placement eats significant bandwidth.
+4. **Action-chunk length changes both controllability and energy**: π₀.₅ with `n=5` rolling replanning reaches 100% success (20/20) at 31.5 J/block, showing that VLA deployment results should not report only the default `n_action_steps` point.
+
+## 6. Reproduce and explore
+
+- Interactive main benchmark: [EmbodiedChipBench Interactive Dashboard](https://jnlin-re.github.io/embodied-chip-bench/)
+- G1 whole-body-control side study: [Unitree G1 WBC Section (`#sec-g1-wbc`)](https://jnlin-re.github.io/embodied-chip-bench/#sec-g1-wbc)
+- Dedicated G1 technical report: [Dedicated G1 Technical Report](https://jnlin-re.github.io/embodied-chip-bench/g1-wbc-bench.html)
+
+The dashboard supports CSV / JSON export, a filterable 12-algorithm ledger, eight dataset protocols, and weight SHA-256 checks; every claim can be traced back to the raw telemetry records. For me, the real value of this benchmark is not “which chip is fastest,” but mapping the hardware resources and numerical boundaries each layer truly depends on, so edge deployment trade-offs become evidence-based.

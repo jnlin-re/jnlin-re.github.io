@@ -1,0 +1,370 @@
+---
+import PageLayout from '@/layouts/CommonPage.astro'
+import {
+  Button,
+  Icon,
+  PublicationSection,
+  ResearchProjectSection,
+  SimpleIcon
+} from '@/components/user'
+import lackFigure from '@/assets/academic/lack-figure.png'
+import config from '@/site-config'
+
+const orcidUrl = (config.personal as any)?.orcid || 'https://orcid.org/0009-0009-2755-1236'
+
+const headings = [
+  { depth: 2, slug: 'about-me', text: '关于我' },
+  { depth: 2, slug: 'research-interests', text: '研究兴趣' },
+  { depth: 2, slug: 'news', text: '学术动态' },
+  { depth: 2, slug: 'research', text: '科研经历' },
+  { depth: 2, slug: 'publications', text: '论文与专利' },
+  { depth: 2, slug: 'open-source-projects', text: '开源系统' },
+  { depth: 2, slug: 'honors', text: '荣誉与奖项' }
+]
+
+const newsItems = [
+  {
+    date: '2026.09',
+    lead: '保研去向更新：',
+    body: '中国科学院计算技术研究所（中科院计算所）。'
+  },
+  {
+    date: '2026.07',
+    lead: '完成国防科技大学科研实习。',
+    body: '围绕轮式机器人完成 ROS2 真机控制、PyBullet 仿真夹取及真实/仿真交互数据采集。'
+  },
+  {
+    date: '2026.04',
+    lead: 'LACK 完成 SCI 收录检索。',
+    body: '论文发表于 Information Sciences 735，Article 123077。'
+  },
+  {
+    date: '2026.04',
+    lead: '完成电子科技大学深圳科研实习。',
+    body: '开展多模态 VLA 的跨模态知识迁移、VLM 拆分与高效压缩研究。'
+  },
+  {
+    date: '2026.01',
+    lead: 'LACK 在线发表。',
+    body: '研究学习增强策略下的自适应聚类与近似最近邻搜索。'
+  }
+]
+
+const honors = [
+  { year: '2026', title: '国家奖学金', tag: 'National Scholarship' },
+  { year: '2025', title: 'ACM / ICPC 亚洲区域赛（南京）铜奖', tag: 'Bronze' },
+  { year: '2025', title: 'CCPC 全国邀请赛（郑州）铜奖', tag: 'Bronze' },
+  { year: '2025', title: 'CCPC 东北地区邀请赛铜奖', tag: 'Bronze' },
+  { year: '2025', title: 'CCCC 团体程序设计天梯赛全国总决赛银奖', tag: 'Silver' }
+]
+---
+
+<PageLayout
+  title='Academic'
+  {headings}
+  info={config.integ?.waline?.enable ? { slug: '/academic', hideComment: true } : undefined}
+>
+  <h2 id='about-me'>关于我<a class='anchor' href='#about-me'>#</a></h2>
+  <p>
+    我目前是<strong>黑龙江大学计算机科学与技术专业</strong>本科生（2023—2027），已通过推荐免试录取至<strong>中国科学院计算技术研究所（ICT, CAS）</strong>攻读研究生（2026 年 9 月入学）。我的研究兴趣集中在<strong>具身智能（Embodied Intelligence）</strong>领域，重点关注<strong>视觉-语言-动作模型（VLA）</strong>与<strong>世界动作模型（World Action Models, WAM）</strong>。
+  </p>
+  <p>
+    我希望让智能体不仅能够理解视觉与语言，还能在潜在空间中预测环境变化、规划动作，并通过真实与仿真数据闭环稳定地作用于物理世界。现阶段的研究经历覆盖<strong>模型压缩、知识蒸馏、机器人控制、仿真环境</strong>和<strong>近似最近邻搜索</strong>。
+  </p>
+  <blockquote>
+    <p>研究取向：把复杂系统拆成可观察、可推理、可验证的环节，再把它们带回真实世界。</p>
+  </blockquote>
+
+  <div class='not-prose my-5 flex flex-wrap gap-2.5'>
+    <Button
+      title='GitHub (@jnlin-re)'
+      class='w-fit'
+      href='https://github.com/jnlin-re'
+      target='_blank'
+      rel='noopener noreferrer'
+    >
+      <Icon class='size-4' name='github' slot='before' />
+    </Button>
+    <Button
+      title='ORCID (0009-0009-2755-1236)'
+      class='w-fit'
+      href={orcidUrl}
+      target='_blank'
+      rel='noopener noreferrer'
+    >
+      <SimpleIcon class='size-4' size='16' name='orcid' slot='before' />
+    </Button>
+    <Button title='linjunnuo@qq.com' class='w-fit' href='mailto:linjunnuo@qq.com'>
+      <Icon class='size-4' name='email' slot='before' />
+    </Button>
+  </div>
+
+  <h2 id='research-interests'>
+    研究兴趣<a class='anchor' href='#research-interests'>#</a>
+  </h2>
+  <div class='not-prose grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-3'>
+    {
+      [
+        {
+          title: 'VLA 与跨模态模型压缩',
+          description:
+            '多模态视觉-语言-动作模型的 VLM 权重拆分与重组、Logit KD + Vision KD 跨模态知识蒸馏与 Action Head 联合微调。',
+          icon: 'pytorch'
+        },
+        {
+          title: '世界动作模型与虚实闭环',
+          description:
+            '潜在空间环境动力学预测与动作规划（WAM），结合 ROS2 真机控制与 PyBullet / MuJoCo 物理仿真构建真实-仿真数据闭环。',
+          icon: 'ros'
+        },
+        {
+          title: '异构具身系统与全身运控',
+          description:
+            '跨云端 A100、边缘 Jetson Orin 与 RISC-V 控制板的具身算法基准评测、实时控制死线分析与人形机器人全身运动控制部署。',
+          icon: 'riscv'
+        }
+      ].map((interest) => (
+        <div class='group relative overflow-hidden rounded-xl border border-border bg-card p-4 transition-all hover:border-foreground/25 hover:shadow-md'>
+          <div class='flex items-start gap-3.5'>
+            <div class='flex size-10 shrink-0 items-center justify-center rounded-lg bg-primary/10 transition-colors group-hover:bg-primary/20'>
+              <SimpleIcon
+                class='size-5 text-primary transition-transform duration-300 group-hover:scale-110'
+                size='20'
+                name={interest.icon}
+              />
+            </div>
+            <div class='flex-1'>
+              <h3 class='mb-1.5 mt-0 text-base font-semibold leading-snug text-foreground transition-colors group-hover:text-primary'>
+                {interest.title}
+              </h3>
+              <p class='m-0 text-sm leading-relaxed text-muted-foreground'>
+                {interest.description}
+              </p>
+            </div>
+          </div>
+        </div>
+      ))
+    }
+  </div>
+
+  <h2 id='news'>学术动态<a class='anchor' href='#news'>#</a></h2>
+  <div class='not-prose rounded-xl border border-border bg-card px-5 py-3'>
+    <ul class='m-0 list-none divide-y divide-border/60 p-0'>
+      {
+        newsItems.map((item) => (
+          <li class='flex flex-col gap-1 py-3 text-sm sm:flex-row sm:items-baseline sm:gap-4'>
+            <span class='shrink-0 font-mono text-xs font-semibold text-primary sm:w-20'>
+              {item.date}
+            </span>
+            <p class='m-0 leading-relaxed text-muted-foreground'>
+              <strong class='font-medium text-foreground'>{item.lead}</strong>
+              {item.body}
+            </p>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+
+  <h2 id='research'>科研经历<a class='anchor' href='#research'>#</a></h2>
+  <div class='not-prose space-y-4'>
+    <div class='rounded-xl border border-border bg-card p-5 transition-all hover:border-foreground/25 hover:shadow-md'>
+      <div class='mb-2 flex flex-wrap items-baseline justify-between gap-2'>
+        <h3 class='m-0 text-lg font-semibold text-foreground'>
+          国防科技大学 · 具身智能操控与仿真数据闭环
+        </h3>
+        <span class='font-mono text-xs font-medium text-muted-foreground'>2026.06 - 2026.07</span>
+      </div>
+      <p class='mb-2.5 mt-0 text-sm text-muted-foreground'>
+        指导教师：
+        <a
+          href='https://www.zhuchenyang.net/'
+          target='_blank'
+          rel='noopener noreferrer'
+          class='font-medium text-primary hover:underline'
+        >
+          朱晨阳老师
+        </a>
+      </p>
+      <p class='m-0 text-sm leading-relaxed text-muted-foreground'>
+        完成 ROS2 底盘运动控制、传感器信息读取与真机调试；搭建 PyBullet 夹取仿真环境；采集真实与仿真交互数据，为后续{' '}
+        <strong class='font-medium text-foreground'>VLA 微调</strong>与数据闭环研究提供基础。
+      </p>
+    </div>
+
+    <div class='rounded-xl border border-border bg-card p-5 transition-all hover:border-foreground/25 hover:shadow-md'>
+      <div class='mb-2 flex flex-wrap items-baseline justify-between gap-2'>
+        <h3 class='m-0 text-lg font-semibold text-foreground'>
+          电子科技大学深圳高等研究院 · 多模态 VLA 模型压缩
+        </h3>
+        <span class='font-mono text-xs font-medium text-muted-foreground'>2025.10 - 2026.04</span>
+      </div>
+      <p class='mb-2.5 mt-0 text-sm text-muted-foreground'>
+        指导教师：
+        <a
+          href='https://xiangkunhe.github.io/'
+          target='_blank'
+          rel='noopener noreferrer'
+          class='font-medium text-primary hover:underline'
+        >
+          何祥坤老师
+        </a>
+      </p>
+      <p class='mb-3 mt-0 text-sm leading-relaxed text-muted-foreground'>
+        围绕 SimLingo / ReCogDrive 完成 <strong class='font-medium text-foreground'>VLM 权重拆分与重组</strong>，使用{' '}
+        <strong class='font-medium text-foreground'>Logit KD + Vision KD</strong> 蒸馏输出分布与视觉特征，并重接 Action Head 联合微调。CE Loss 从{' '}
+        <strong class='font-medium text-foreground'>3.1851 降至 2.0031</strong>，Perplexity 从{' '}
+        <strong class='font-medium text-foreground'>24.17 降至 7.41</strong>。
+      </p>
+      <div class='flex flex-wrap gap-2'>
+        <span class='rounded-md border border-primary/30 bg-primary/10 px-2.5 py-0.5 font-mono text-xs font-medium text-primary'>
+          CE Loss: 3.1851 → 2.0031
+        </span>
+        <span class='rounded-md border border-primary/30 bg-primary/10 px-2.5 py-0.5 font-mono text-xs font-medium text-primary'>
+          Perplexity: 24.17 → 7.41
+        </span>
+      </div>
+    </div>
+  </div>
+
+  <h2 id='publications'>论文与专利<a class='anchor' href='#publications'>#</a></h2>
+  <PublicationSection
+    publications={[
+      {
+        title:
+          'LACK: Adaptive k-means Clustering with Learning-augmented Policy for Approximate K Nearest Neighbor Search',
+        authors: [
+          { name: 'Zhihao Chen' },
+          { name: 'Junnuo Lin', isMe: true },
+          { name: 'Lingli Li', homepage: 'https://jsj.hlju.edu.cn/info/1100/2128.htm' },
+          { name: 'Yongnan Liu' }
+        ],
+        venue: 'Information Sciences, Volume 735, Article 123077',
+        year: '2026',
+        type: 'journal',
+        status: 'published',
+        badge: 'SCI',
+        teaser: lackFigure,
+        teaserAlt: 'LACK 论文图 1：重要性感知 k-means 与标准 k-means 在 AKNNs 中的比较',
+        roleNote:
+          '第二作者。负责实验流程，包括基线复现、对比实验、消融实验、超参数与可扩展性分析，以及实验部分写作。',
+        links: [
+          {
+            type: 'sciencedirect',
+            href: 'https://www.sciencedirect.com/science/article/abs/pii/S0020025526000083'
+          }
+        ]
+      }
+    ]}
+  />
+
+  <div class='not-prose mt-4 rounded-xl border border-border bg-card p-4 sm:p-5 transition-all hover:border-foreground/25 hover:shadow-md'>
+    <div class='mb-2 flex flex-wrap items-center gap-2'>
+      <span class='rounded-full bg-amber-100 px-2.5 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-900/60 dark:text-amber-200'>
+        发明专利 · 审查中
+      </span>
+      <span class='rounded-full border border-primary/30 bg-primary/10 px-2.5 py-0.5 text-xs font-semibold text-primary'>
+        第一发明人
+      </span>
+    </div>
+    <h3 class='mb-1 mt-0 text-base font-semibold text-foreground sm:text-lg'>
+      一种基于学习增强框架的自适应 K-Means 聚类方法
+    </h3>
+    <p class='m-0 text-sm text-muted-foreground'>
+      面向近似最近邻搜索场景的学习增强自适应聚类划分方法。
+    </p>
+  </div>
+
+  <h2 id='open-source-projects'>
+    开源系统<a class='anchor' href='#open-source-projects'>#</a>
+  </h2>
+  <ResearchProjectSection
+    class='not-prose'
+    projects={[
+      {
+        image: 'embodied-chip-bench.jpg',
+        title: 'EmbodiedChipBench',
+        category: '异构芯片实测基准 · 4 平台 × 12 算法',
+        status: 'active',
+        description:
+          '按机器人软件栈 L1 三维视觉、L2 VLA 策略、L3 逆解与安全护栏、L4 全身运控分层评测 12 项核心算法，覆盖 A100+EPYC、Jetson AGX Orin 64GB、Orin NX 16GB 与 SpacemiT K3 (RISC-V)；官方 L4-2 Unitree G1 在 K3 上达 2,312 Hz（P50 0.409 ms）。',
+        links: [
+          {
+            type: 'website',
+            href: 'https://jnlin-re.github.io/embodied-chip-bench/',
+            label: 'Benchmark'
+          },
+          {
+            type: 'demo',
+            href: 'https://jnlin-re.github.io/embodied-chip-bench/#sec-g1-wbc',
+            label: 'G1 WBC'
+          },
+          {
+            type: 'github',
+            href: 'https://github.com/jnlin-re/embodied-chip-bench',
+            label: 'GitHub'
+          }
+        ]
+      },
+      {
+        image: 'g1-wbc-bench.jpg',
+        title: 'Unitree G1 Whole-Body Control Archive Study (#sec-g1-wbc)',
+        category: '归档社区复现侧研究（非 L4-2 矩阵成员）',
+        status: 'archived',
+        description:
+          '归档社区复现侧研究（无官方权重，非 12 算法矩阵 L4-2）：对比单卡 A100 4 小时训练的 SuperMimic（MuJoCo 双脚离地跳跃滞空 101.7 cm，18/19 完赛）与 NVIDIA SONIC v1.1，并在 SpacemiT K3 上通过 ONNX Runtime + MuJoCo 实现 2.10 ms / 476.2 Hz 板端闭环（23+6 段录像）。',
+        links: [
+          {
+            type: 'demo',
+            href: 'https://jnlin-re.github.io/embodied-chip-bench/#sec-g1-wbc',
+            label: '#sec-g1-wbc'
+          },
+          {
+            type: 'doc',
+            href: 'https://jnlin-re.github.io/embodied-chip-bench/g1-wbc-bench.html',
+            label: 'Report'
+          }
+        ]
+      },
+      {
+        image: 'research-loop-studio.png',
+        title: 'Research Loop Studio',
+        category: '闭环自主研究与故障定位可视化系统',
+        status: 'active',
+        description:
+          '面向闭环实验迭代与系统诊断的交互式可视化工作台，支持多阶段实验状态追踪、指标演化对比与异常根因定位。',
+        links: [
+          {
+            type: 'website',
+            href: 'https://jnlin-re.github.io/research-loop-studio/',
+            label: 'Studio'
+          },
+          {
+            type: 'github',
+            href: 'https://github.com/jnlin-re/research-loop-studio',
+            label: 'GitHub'
+          }
+        ]
+      }
+    ]}
+  />
+
+  <h2 id='honors'>荣誉与奖项<a class='anchor' href='#honors'>#</a></h2>
+  <div class='not-prose rounded-xl border border-border bg-card px-5 py-3'>
+    <ul class='m-0 list-none divide-y divide-border/60 p-0'>
+      {
+        honors.map((honor) => (
+          <li class='flex flex-wrap items-center justify-between gap-2 py-3 text-sm'>
+            <div class='flex items-baseline gap-4'>
+              <span class='font-mono text-xs font-semibold text-primary'>{honor.year}</span>
+              <span class='font-medium text-foreground'>{honor.title}</span>
+            </div>
+            <span class='rounded-md border border-border bg-muted/50 px-2 py-0.5 font-mono text-xs text-muted-foreground'>
+              {honor.tag}
+            </span>
+          </li>
+        ))
+      }
+    </ul>
+  </div>
+</PageLayout>

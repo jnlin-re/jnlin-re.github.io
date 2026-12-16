@@ -1,0 +1,111 @@
+---
+title: "Multimodal VLA Compression and Sim-to-Real Notes"
+description: Notes on VLM weight decoupling around SimLingo/ReCogDrive, Logit KD + Vision KD, and ROS2/PyBullet real-to-sim data loops.
+publishDate: 2026-07-28
+category: research
+tags:
+  - vla
+  - knowledge-distillation
+  - sim2real
+  - ros2
+  - embodied-ai
+language: en
+heroImage:
+  src: '../../../assets/projects/g1-wbc-bench.jpg'
+  alt: 'Embodied Control & Multimodal VLA Research Notes'
+  color: '#517E94'
+---
+
+These notes gather work from two research internships: at UESTC Shenzhen (2025.10–2026.04, mentored by Xiangkun He) and at the National University of Defense Technology (2026.06–2026.07, mentored by Chenyang Zhu). The first focused on cross-modal knowledge transfer, VLM weight decoupling, and efficient compression for multimodal VLA agents; the second built ROS2 real-robot control, PyBullet grasping environments, and real/sim interaction data collection for a wheeled robot. Both point to the same goal: making vision-language-to-action models observable and verifiable in a closed loop with the physical world.
+
+## 1. Background: why VLA models need compression
+
+A multimodal VLA model typically pairs a vision-language model (VLM) backbone with an action head. The VLM supplies scene understanding and semantic priors, while the action head maps the fused representation to continuous actions or action chunks. Deployment exposes three tensions:
+
+1. **Parameters and latency**: the VLM backbone dominates parameter count, while robot control loops are highly sensitive to latency and memory;
+2. **Representation mismatch**: representations from general vision-language pretraining do not perfectly align with the spatio-temporal, geometric, and affordance information that action prediction needs;
+3. **Data loops**: simulation can generate interaction data cheaply, but observation distributions, dynamics, and sensor noise differ from the real robot.
+
+Working with multimodal architectures in the **SimLingo / ReCogDrive** family, I decoupled and reorganized VLM weights, distilled both the larger model's “judgments” and its “way of seeing” into a more compact model, and reattached the action head for joint fine-tuning.
+
+## 2. Method: VLM weight decoupling and reorganization
+
+Compression is not just uniformly shrinking a network. It starts with understanding the module boundaries of the original model:
+
+- Split the VLM's vision encoder, language/multimodal fusion layers, and output projections by function;
+- Reorganize weights for the target architecture, keeping layers more critical for spatial geometry and semantic alignment while pruning or reusing redundant deep representations;
+- Reconnect the action head on the reorganized student model so that action prediction and distillation signals share the same intermediate features.
+
+The resulting model is not merely a scaled-down VLM; it is a compact backbone that retains multimodal alignment while leaving enough capacity for action output.
+
+## 3. Distillation objective: Logit KD + Vision Feature KD
+
+Output-only imitation lets the student learn task-level shortcuts while losing the teacher's fine-grained understanding of scene structure, obstacle positions, and affordances. I therefore combine two distillation signals with joint action-head fine-tuning.
+
+### 3.1 Logit knowledge distillation
+
+Let $z_t$ and $z_s$ be the output logits of the teacher and student. With temperature $\tau$, the logit distillation loss is:
+
+$$
+\mathcal{L}_{\text{logit}} = \tau^2 \cdot \mathrm{KL}\!\left(
+  \mathrm{softmax}\!\left(\frac{z_t}{\tau}\right)
+  \,\Big\|\, \mathrm{softmax}\!\left(\frac{z_s}{\tau}\right)
+\right)
+$$
+
+The temperature smooths the teacher distribution so that similarity structure among secondary classes is inherited by the student, while $\tau^2$ compensates for gradient scaling.
+
+### 3.2 Vision feature knowledge distillation
+
+For the vision branch, take teacher and student visual features $f_t$ and $f_s$, align dimensions through a linear projection $W$, and constrain directional consistency with cosine distance:
+
+$$
+\mathcal{L}_{\text{vision}} = 1 - \cos\!\left(f_t,\, W f_s\right)
+= 1 - \frac{f_t^\top W f_s}{\lVert f_t \rVert_2 \, \lVert W f_s \rVert_2}
+$$
+
+Compared with element-wise mean squared error, cosine alignment is more robust to feature-scale changes and transfers the teacher's attention to spatial structure and semantic regions.
+
+### 3.3 Joint optimization
+
+The final objective combines task cross-entropy, logit distillation, and vision feature distillation while fine-tuning the reattached action head:
+
+$$
+\mathcal{L}_{\text{total}} =
+\mathcal{L}_{\text{CE}} +
+\lambda_1 \mathcal{L}_{\text{logit}} +
+\lambda_2 \mathcal{L}_{\text{vision}}
+$$
+
+Here $\lambda_1$ and $\lambda_2$ trade off the two distillation signals. Training stabilizes feature alignment first and then gradually strengthens the coupling between the action head and distillation terms, preventing strong distillation gradients from pulling an unaligned student off course early on.
+
+## 4. Results
+
+Under the same evaluation protocol, adding **Logit KD + Vision KD** and joint action-head fine-tuning substantially improves convergence quality:
+
+| Metric | Before distillation | After distillation | Change |
+|---|---|---|---|
+| **Cross-entropy loss (CE Loss)** | 3.1851 | **2.0031** | down 1.1820 |
+| **Perplexity** | 24.17 | **7.41** | down 16.76 |
+
+Perplexity dropping from 24.17 to 7.41 indicates much lower uncertainty in next-token or action-related predictions, with a more concentrated distribution consistent with the teacher; vision feature alignment keeps the compact backbone's multimodal understanding strong. These metrics measure the convergence quality of the distillation objective; real deployment gains must still be evaluated alongside memory, latency, and real-robot closed-loop success rate.
+
+## 5. From real robot to simulation: ROS2 and PyBullet data loops
+
+Compressed models ultimately act in the physical world. During the NUDT internship, I built an observable real-to-sim data pipeline around a wheeled robot:
+
+- **Real robot**: ROS2 chassis motion control, sensor access, and real-robot debugging, logging key states such as velocity, pose, and sensor telemetry;
+- **Simulation**: a PyBullet grasping environment with reproducible object poses, grasps, and failure samples;
+- **Data**: real and simulated interaction data aligned on observations, actions, and outcome labels, providing a foundation for later **VLA fine-tuning** and closed-loop research.
+
+The point is not merely collecting more data, but aligning observations, actions, and feedback from real and simulated worlds under one semantic frame. Mapping real sensor noise and latency to ideal simulation observations, and recycling failure samples for action-head fine-tuning, are key issues when moving toward **World Action Models (WAM)**.
+
+## 6. Reflection and next steps
+
+Looking back, the two internships form a clear technical route:
+
+1. **Compression**: VLM weight decoupling plus Logit KD + Vision KD preserves multimodal capability while reducing model capacity and inference cost;
+2. **Closed loop**: ROS2 and PyBullet build a real/sim interaction data pipeline so that model iteration rests on reproducible experiment records;
+3. **Toward WAM**: the next focus is incorporating environment-dynamics prediction into training, so agents can predict dynamics and plan actions in latent space, then reliably act on the physical world through real-to-simulation data loops.
+
+My research orientation remains the same: break complex systems into observable, reasoned, and verifiable parts, then bring them back to the physical world. That is the most durable lesson from this VLA compression and sim-to-real work.

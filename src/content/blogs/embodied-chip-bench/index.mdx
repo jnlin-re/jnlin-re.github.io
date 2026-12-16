@@ -1,0 +1,104 @@
+---
+title: 从 A100 到 RISC-V 控制板：具身智能 12 项算法四平台实测
+description: 12 项具身智能核心算法在 A100、Jetson AGX Orin、Jetson Orin NX 与 SpacemiT K3 四平台的跨芯片实测，并深入宇树 G1 全身控制闭环。
+publishDate: 2026-12-15
+updatedDate: 2026-12-16
+category: research
+tags:
+  - embodied-ai
+  - benchmark
+  - vla
+  - wbc
+  - risc-v
+language: zh
+heroImage:
+  src: '../../../assets/projects/embodied-chip-bench.jpg'
+  alt: 'EmbodiedChipBench & Unitree G1 Closed-Loop Benchmark'
+  color: '#659EB9'
+---
+
+具身智能的部署问题很少是“模型能不能跑”，而更多是“在哪个环节、哪块芯片上、用什么数值口径能稳定闭环”。为了把这个问题讲清楚，我把机器人软件栈拆成四层、每层选三个代表算法，在四台异构平台上用同一套评测口径做了系统实测。完整交互式看板、原始台账与闭环录像都在 [EmbodiedChipBench Interactive Dashboard](https://jnlin-re.github.io/embodied-chip-bench/)，其中宇树 G1 全身控制部分可直接跳转到 [Unitree G1 WBC Section (`#sec-g1-wbc`)](https://jnlin-re.github.io/embodied-chip-bench/#sec-g1-wbc) 与 [Dedicated G1 Technical Report](https://jnlin-re.github.io/embodied-chip-bench/g1-wbc-bench.html)。
+
+## 1. 为什么需要分层基准
+
+只测一个端到端模型，无法解释性能瓶颈究竟来自视觉骨干、策略网络、逆解二次规划，还是全身运控执行器。因此基准按机器人软件栈分为四层，每层三个代表算法，共 12 项：
+
+| 层级 | 代表算法 | 关注的工程问题 |
+|---|---|---|
+| **L1 三维视觉** | `FFS`（Fast-FoundationStereo）、`VGGT-1B`、`DA3`（DA3-BASE） | 立体匹配、位姿与几何重建的精度和显存占用 |
+| **L2 VLA 策略** | `EASG`、`LingBot-VLA 2.0`（6.38B）、`π₀.₅`（3.62B） | 多模态权重容量、动作块推理延迟与能耗 |
+| **L3 逆解与安全** | `Pink daqp/proxqp QP`、`PolicyIK`、`OSCBF` | 1 kHz 力控预算、零失败率与安全约束违约 |
+| **L4 全身运控** | `GEAR-SONIC`（49.7M）、官方 `Unitree RL Gym G1`（motion.pt 12-DoF）、`OpenLoong` | 50 Hz 控制周期、跨芯片数值一致性与实时性 |
+
+评价指标覆盖六类：任务精度与物理闭环、延迟分位数与周期超时率、跨芯片数值偏差、内存占用与实测带宽、板级功耗与热状态，以及硬件计数器与受控消融。所有结果都尽量给出 P50/P95/P99、Deadline Miss、峰值内存和权重 SHA-256 校验，而不是单一的平均延迟数字。
+
+## 2. 四个平台与测量口径
+
+四台被测平台覆盖了从云端训练节点到 25 W 边缘模组、再到国产 RISC-V 控制板的完整部署谱系：
+
+| 平台 | 关键规格 | 实测内存带宽 | 覆盖情况 |
+|---|---|---|---|
+| **NVIDIA A100 80GB + EPYC 9554** | HBM2e 80GB；BF16 278.0 TFLOPS；NVML 功耗/能耗 | **1,699.4 GB/s**（HBM），宿主 16T 118.8 GB/s | 12/12 算法，36 条 v2 遥测 |
+| **Jetson AGX Orin 64GB** | MAXN 60W；2048 核 Ampere + 12×Cortex-A78AE；64GB 统一内存 | **145.01 GB/s**（GPU Triad） | 24/24 实测，12/12 完整运行 |
+| **Jetson Orin NX 16GB** | 25W 边缘模组；1024 核 Ampere + 8×Cortex-A78AE；15.28 GiB 统一内存 | **89.22 GB/s**（GPU） | 24/24 实测，11 项工作负载通过 |
+| **SpacemiT K3 (RISC-V)** | 8×X100 @2.20 GHz（双 4 核簇）+ 8×A100 IME2；RVA23 / RVV 1.0；无硬件 BF16；15.6 GiB LPDDR5，无 swap；无板级电流传感器 | **21.23 GB/s**（8T LPDDR5）；双簇 4T 20.00，单簇 4T 15.48 | 21/21 实测：4 实时 · 4 超期 · 4 受限 |
+
+带宽差距是第一个绕不开的物理事实：A100 的 HBM 带宽与 K3 的 LPDDR5 实测带宽相差 **80.1×**（$1699.4 / 21.23 \approx 80.1$）。再加上 K3 的 `zvfbfwma=false`，没有硬件 BF16 加速，且只有 8 个 X100 通用核，这决定了它不可能承担重骨干视觉或大参数量 VLA 的推理，而更适合高频、低维的控制回路。
+
+## 3. 四平台的边界与代表性结果
+
+### 3.1 云端参考与 64GB 边缘旗舰
+
+A100 上 12 项算法全部通过，NVML 统计的单次推理能耗从 SONIC 的 **0.137 J** 到 VGGT 的 **341.8 J**，空闲功耗在 63.9–72.5 W 之间，VGGT 与 DA3 的瞬态峰值分别达到 369.6 W 与 352.7 W。π₀.₅ 在默认 `n_action_steps=50`、LIBERO 160 回合下取得 **91.25%**（146/160）；把动作块换成 `n=5` 的滚动重规划后，在 `libero_10` 上达到 **100% (20/20)**，平均能耗为 **31.5 J/block**。
+
+Jetson AGX Orin 64GB 是唯一能完整承载 6.38B `LingBot-VLA 2.0` 的边缘平台：FP32 单块耗时 3,426 ms、峰值 29.21 GiB；BF16 单块 2,193.55 ms、峰值 14.58 GiB CUDA + 16.90 GiB 宿主 RSS，统一峰值 18.80 GiB。标准加载器与流式加载器在 1,714/1,714 个张量、6,375,907,799 个元素上逐位一致，前向输出 `max_abs_diff = 0.0`。
+
+### 3.2 16GB 边缘模组的容量墙
+
+Jetson Orin NX 16GB 上 24/24 遥测齐全，但只有 11 项工作负载通过，核心瓶颈是统一内存容量与分配器行为：
+
+- `VGGT-1B`、`π₀.₅` 的 VmHWM 分别达到 **14.42 GiB** 与 **13.51 GiB**，已经逼近 15.28 GiB 的可用上限；
+- 6.38B `LingBot-VLA 2.0` 的 FP32 权重需要 23.91 GiB，被容量预检查直接拦截；BF16 权重 11.96 GiB 已经放入内存，却在 NvMap/CUDA 分配器断言处失败；而同一份权重在 AGX Orin 64GB 上可以通过；
+- 另一方面，Orin NX 的单次推理能耗更低，例如 π₀.₅ 为 **58.2 J**、SONIC 为 **0.100 J**（A100 分别为 84.0 J 与 0.137 J），实测板级功耗在 9.89–22.75 W。
+
+### 3.3 RISC-V 控制板的定位
+
+SpacemiT K3 上 21/21 项完成实测，但 L1/L2 的重型模型相较 A100 慢 **407–5,978×**：FFS 耗时 37.94 s，但 EPE 为 0.1926 px、与 A100 的 0.1927 px 基本一致（ETH3D 27 对双目图像差异 0.0001 px）；DA3 约 819.8 s/scene，精度 83.28% 对 A100 的 83.25%；EASG 100-token 推理 1,027.5 s，而 A100 只需 2.525 s（407×）。这些数字说明 K3 的数值语义是可信的，但算力与带宽决定了它应当做控制，而不是做感知骨干。
+
+相反，在高频控制侧 K3 表现突出：`L3-1 Pink daqp` 0.590 ms / 66.92% 零失败率；`L3-2 PolicyIK` 0.637 ms，跨芯片差异 0.02 mm；`L3-3 OSCBF` 在 EPYC 上 0.272 ms，可把 PyBullet 2,400 步仿真的约束违约从 2,061 步降到 0；`L4-1 SONIC` 通过 IME2 4T 为 14.90 ms（66.94 Hz）、8T 为 11.98 ms（83.46 Hz）；`OpenLoong` 纯 QP 0.843 ms、MPC 3.764 ms、含动力学的完整 tick 2.276 ms（416 Hz），相对 1 ms 截断死线 100% 超期。K3 没有板载电流传感器，因此板级功耗记为 N/A，温度通过 7 个热区读取（满载 57–70 °C）。
+
+<a id="sec-g1-wbc"></a>
+
+## 4. 宇树 G1 全身控制：两个必须区分的口径
+
+宇树 G1 是这套基准里最容易混淆的部分，因为页面上同时存在两组数字，但它们属于不同模型、不同训练来源与不同评测性质。以下是严格区分后的结论。
+
+### 4.1 官方 L4-2：Unitree RL Gym G1（12-DoF）
+
+矩阵中的 `L4-2` 是官方 `Unitree RL Gym` 提供的 `motion.pt` 12-DoF 策略，作为 12 项算法矩阵正式成员参与横向评测。在 SpacemiT K3 上，它以 TorchScript 形式达到 **2,312 Hz**，P50 延迟 **0.409 ms**、P99 **0.981 ms**，进程 RSS 0.86 GiB；同模型在 A100 上 P50 为 0.141 ms，Orin NX 为 0.2910 ms，AGX Orin 为 0.5545 ms。标准化 60 s 闭环中，K3 行走距离 **25.2596 m**，与 A100 的结果精确到小数点后四位一致，存活率 100%、零摔倒。这一组数字才是“K3 上 2,312 Hz”的来源。
+
+### 4.2 归档社区复现侧研究：SuperMimic vs NVIDIA SONIC v1.1（29-DoF）
+
+`#sec-g1-wbc` 与独立页面 `g1-wbc-bench.html` 展示的是一项**归档社区复现侧研究**，不属于 12 项算法矩阵，也不是 L4-2；其中 SuperMimic 无官方权重，是在单张 A100 上以 **4.0 小时 / 1.49 亿 physics steps** 自行微调得到的 29-DoF 全身策略。
+
+- **训练配方**：从官方权重 `BONES-SEED 260k` 出发，保留原始 Table A.2 的 8 项解析奖励，不做脚底锁定、不裁剪角速度，仅施加轻度域随机化；针对腰部 `roll/pitch` 与双踝 `pitch/roll` 由两个 5020 电机经四连杆并联推杆驱动的结构，在 6 个关节轴上加入 `[0.82, 1.22]` 的 armature 随机化，并在 MJCF 开链中补偿 `2 × ARMATURE_5020 ≈ 0.00722 kg·m²`。
+- **闭环表现**：19 个舞蹈/特技/CMU 动捕/冰面侧推任务中，SuperMimic 完赛 **18/19**，平均 14-Body MPJPE 为 **66.0 mm**；SuperMimic Dyn 为 13/19、113.9 mm；NVIDIA SONIC v1.1 为 12/19、124.2 mm。最佳动作达到 **101.7 cm 真实双脚离地滞空翻转**（0.60 s 完整腾空、34.7 mm 稳定落地），另有 47 cm 跳起旋踢和 18.6 cm 闪身步。
+- **板端闭环**：将 8.89M 参数策略导出为 FP32 ONNX（33.9 MiB，PyTorch 与 ORT 输出差 2.86e-6），在 SpacemiT K3 上通过 `ONNX Runtime 1.24.2 + MuJoCo 3.5.0` 与 `SpaceMITExecutionProvider` 运行。8T X100 IME 推理 **2.10 ms / 476.2 Hz**（P99 2.18 ms，抖动 0.08 ms），比在 K3 上运行 SONIC v1.1 的 16.94 ms 快 8.1×；单核 1T 仍有 5.92 ms / 168.7 Hz，相对 50 Hz（20 ms）预算留有 3.4× 余量、0.00% 超时。内存占用 **173.8 MiB**，约为 SONIC（922.6 MiB）的 1/5.3；含 200 Hz MuJoCo 物理步进的完整闭环为 3.24 ms/tick。6/6 跨芯片闭环对比中，K3 平均 MPJPE 70.3 mm、A100 为 70.6 mm，跨芯片差异 **Δ −0.3 mm**，动作输出余弦相似度 0.9999999。
+- **录像规模**：23 支 A100 三段对比 MP4 加 6 支 K3 vs A100 对比 MP4，共 **29 段闭环录像**，全部由 MuJoCo 刚体接触求解器按双控制栈（SuperMimic 200 Hz / kp≈40；SONIC v1.1 500 Hz / kp≈99.1）直录，而非视频生成模型。
+
+归档侧研究的更多细节见 [Dedicated G1 Technical Report](https://jnlin-re.github.io/embodied-chip-bench/g1-wbc-bench.html)，在线播放与分镜对比见 [Unitree G1 WBC Section (`#sec-g1-wbc`)](https://jnlin-re.github.io/embodied-chip-bench/#sec-g1-wbc)。
+
+## 5. 系统层面的四条工程经验
+
+1. **编译选项不是小事**：K3 的 Eigen 消融显示，`rv64gcv` 与 `rv64gc` 之间存在 **32.3×** 的性能差距（2,837.4 μs 降至 87.95 μs），硬件计数器 IPC 从 0.068 提升到 2.28。对 RISC-V 边缘部署，启用 RVV 并校验编译器是否真正向量化，比微调一个算子更直接。
+2. **实时控制回路需要单核隔离**：4T OpenMP 会引入严重的 P99 尾部抖动。EPYC 上 SONIC 在 1T 时 P99 为 8.77 ms、超时率 0.20%，开到 4T 后 P99 恶化到 40.81 ms、超时率升至 21.65%。因此对 50 Hz 全身运控，应固定单核隔离并避免运行期线程争抢。
+3. **内存带宽要结合簇绑定**：K3 双簇 4T STREAM 从单簇的 15.48 GB/s 提升到 20.00 GB/s（+29.2%），8T 达到 21.23 GB/s。线程没有跨簇绑定时，NUMA/簇亲和性会吃掉可观的带宽。
+4. **动作块长度会改变可控性与能耗**：π₀.₅ 在 `n=5` 滚动重规划下以更低能耗取得 100% 成功率（20/20，31.5 J/block），说明 VLA 部署不应只报告默认 `n_action_steps` 下的单点成绩。
+
+## 6. 复现与入口
+
+- 交互式主基准看板：[EmbodiedChipBench Interactive Dashboard](https://jnlin-re.github.io/embodied-chip-bench/)
+- G1 全身控制归档侧研究：[Unitree G1 WBC Section (`#sec-g1-wbc`)](https://jnlin-re.github.io/embodied-chip-bench/#sec-g1-wbc)
+- G1 专项技术报告：[Dedicated G1 Technical Report](https://jnlin-re.github.io/embodied-chip-bench/g1-wbc-bench.html)
+
+主看板支持 CSV / JSON 导出、12 项实测台账筛选、8 组数据集口径与权重 SHA-256 校验；所有结论都可在原始遥测记录中逐条核对。对我来说，这套基准最大的收获不是“谁最快”，而是把每一层算法真正依赖的硬件资源与数值边界标了出来，让端侧部署的取舍有据可依。

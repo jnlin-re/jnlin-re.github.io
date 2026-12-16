@@ -1,0 +1,64 @@
+---
+title: "LACK: Adaptive k-means Clustering for AKNN Search"
+description: Notes on the Information Sciences paper LACK, which uses a learning-augmented policy to drive adaptive k-means clustering for AKNN search.
+publishDate: 2026-04-15
+category: tech
+tags:
+  - ann-search
+  - clustering
+  - machine-learning
+  - information-sciences
+language: en
+heroImage:
+  src: '../../../assets/academic/lack-figure.png'
+  alt: 'LACK Figure 1: Importance-aware k-means vs standard k-means in AKNNs'
+  color: '#4A7C59'
+---
+
+**LACK: Adaptive k-means Clustering with Learning-augmented Policy for Approximate K Nearest Neighbor Search** was published in *Information Sciences*, Volume 735, Article 123077, 2026, by Zhihao Chen, **Junnuo Lin**, Lingli Li, and Yongnan Liu. The full paper is available on [ScienceDirect](https://www.sciencedirect.com/science/article/abs/pii/S0020025526000083). I am the second author and was responsible for the experimental pipeline: baseline reproduction, comparative and ablation studies, hyperparameter and scalability analysis, and writing the experimental section. These notes summarize the motivation, methodological intuition, and experimental methodology.
+
+## 1. Background: clustering indexes in AKNN
+
+Approximate K-Nearest Neighbor Search (AKNN) finds the $k$ vectors most similar to a query in a large collection quickly. It underpins recommendation retrieval, semantic search, multimodal alignment, and RAG. Inverted-index clustering methods (the IVF family) partition vector space into clusters, then probe only the few partitions most likely to contain neighbors, balancing recall against latency.
+
+A classic and crucial assumption in this framework is that **standard k-means treats all vectors and all partitions uniformly**. It minimizes global squared error with equal weight per point, unaware of which regions are queried more often or which partitions matter more to final neighbor results. Real query distributions are often highly skewed: some partitions contribute many true neighbors, while others are rarely visited or matter mainly at boundaries. Optimizing every partition under the same uniform objective can waste index capacity on query-irrelevant regions, or leave critical partitions with loose boundaries, forcing probes into more partitions for a target recall.
+
+## 2. Core idea: importance-aware adaptive clustering
+
+LACK starts from making clustering aware of the query distribution and partition importance, and uses a learning-augmented policy to adapt clustering behavior. The main differences from standard k-means are:
+
+- **Importance weighting**: instead of equal weighting, the clustering objective adjusts according to query relevance or partition contribution to retrieval, giving high-value regions finer partitions whose boundaries better follow true neighbor distributions;
+- **Adaptive clustering policy**: partition counts, granularity, or probe priorities are no longer determined solely by fixed heuristics; a data-driven policy adapts them to the data distribution and query workload;
+- **Learning-augmented framework**: learned policies are embedded in the traditional clustering index workflow, preserving the efficiency of inverted indexes while improving the recall-latency trade-off.
+
+Figure 1 of the paper directly contrasts importance-aware k-means with standard k-means in AKNNs: when queries concentrate in certain regions, uniform partitioning spreads limited cluster capacity evenly, whereas importance-aware partitioning invests resolution where retrieval quality actually depends on it. This yields higher recall for a similar probing budget, or scans fewer vectors for the same recall.
+
+## 3. Experimental methodology: from baseline reproduction to scalability
+
+As second author I handled the experimental section. To keep conclusions reproducible and comparable, the pipeline was organized in layers:
+
+### 3.1 Baseline reproduction and unified protocol
+
+Existing AKNN baselines and clustering indexes were first reproduced under common vector datasets, distance metrics, and evaluation protocols, with consistent definitions for Recall@k, query latency, construction time, and memory footprint. Baseline reproduction provided the reference for later comparisons and helped catch implementation-induced deviations.
+
+### 3.2 Comparative experiments
+
+Across multiple public vector datasets with varying scale, dimensionality, and query distribution, LACK was compared against standard clustering indexes and representative AKNN methods. The focus was the recall-versus-probing-budget curve and the latency and scan ratio needed to reach a target recall. Compared with single-point numbers, the full recall-latency curve better reflects retrieval quality.
+
+### 3.3 Ablation studies
+
+To identify where gains come from, ablations removed or replaced key components such as importance-aware design and the learning-augmented policy, observing recall-latency behavior and construction cost under identical settings. Ablations verify each module's contribution instead of attributing gains vaguely to “more complexity.”
+
+### 3.4 Hyperparameter sensitivity and scalability
+
+I also analyzed how key hyperparameters affect retrieval quality and overhead, and tested scalability across data scales, cluster counts, and query workloads. This examined whether the recall-latency advantage and acceptable construction cost hold at larger vector scales. Together, these experiments support the paper's conclusions on adaptive clustering and learning-augmented policies.
+
+## 4. Paper details and related work
+
+- **Title**: LACK: Adaptive k-means Clustering with Learning-augmented Policy for Approximate K Nearest Neighbor Search
+- **Venue**: *Information Sciences*, Vol. 735, Article 123077, 2026 (SCI-indexed)
+- **Authors**: Zhihao Chen, **Junnuo Lin**, Lingli Li, Yongnan Liu
+- **Full text**: [ScienceDirect](https://www.sciencedirect.com/science/article/abs/pii/S0020025526000083)
+- **Related patent**: An Adaptive K-Means Clustering Method Based on a Learning-Augmented Framework (invention patent under review, first inventor)
+
+AKNN retrieval and clustering indexes are important infrastructure for embodied-AI data pipelines and multimodal retrieval: from efficiently matching simulated and real interaction data to large-scale vector retrieval inside VLA models, the recall-latency trade-off directly affects system usability. Going forward, I hope to connect this idea of making clustering structure more sensitive to query distribution with model compression and data-loop research.

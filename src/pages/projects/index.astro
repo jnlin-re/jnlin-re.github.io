@@ -1,0 +1,141 @@
+---
+import PageLayout from '@/layouts/CommonPage.astro'
+import ProjectSection from '@/components/projects/ProjectSection.astro'
+import { Button, Icon } from '@/components/user'
+import config from '@/site-config'
+
+const headings = [
+  { depth: 2, slug: 'projects', text: '开源项目与研究系统' },
+  { depth: 2, slug: 'benchmark-matrix', text: '基准亮点与分层架构矩阵' }
+]
+
+const architectureLayers = [
+  {
+    layer: 'L1 · 3D Vision',
+    title: '三维视觉感知',
+    algorithms: 'Fast-FoundationStereo · VGGT-1B · DA3-BASE',
+    summary:
+      '公开立体匹配与室内三维重建数据集精度复现：ETH3D 27 对立体图像跨芯片 ONNX 视差误差 ΔEPE 仅 0.0001 px（A100 0.1927 px vs K3 0.1926 px），验证异构算子数值等价性。'
+  },
+  {
+    layer: 'L2 · VLA Policies',
+    title: '多模态 VLA 策略',
+    algorithms: 'EASG · LingBot-VLA 2.0 (6.38B) · π₀.₅ (3.62B)',
+    summary:
+      'AGX Orin 64GB 跑通包含 6.38B LingBot FP32/BF16 在内的全部 12 项负载；Orin NX 16GB 揭示 16 GiB 统一内存分配边界；π₀.₅ 在 n=5 滚动重规划下取得 libero_10 100% (20/20, 31.5 J/块)。'
+  },
+  {
+    layer: 'L3 · IK & Safety',
+    title: '运动学逆解与安全护栏',
+    algorithms: 'Pink daqp/proxqp QP · PolicyIK · OSCBF',
+    summary:
+      'SpacemiT K3 板端 Pink daqp P50 0.590 ms（66.92% 零失败）、PolicyIK 0.637 ms（跨芯偏差 0.02 mm）；EPYC 端 OSCBF 控制屏障函数以 0.272 ms 将 PyBullet 2,400 步安全违约从 2,061 步降至 0。'
+  },
+  {
+    layer: 'L4 · Whole-Body Control',
+    title: '人形全身运动控制',
+    algorithms: 'GEAR-SONIC (49.7M) · Unitree G1 (Official L4-2) · OpenLoong',
+    summary:
+      '官方 L4-2 Unitree G1 在 SpacemiT K3 上达 2,312 Hz（P50 0.409 ms，60 s 闭环零摔倒）；Eigen 编译消融（rv64gcv → rv64gc）获 32.3× 加速。另附独立归档的 SuperMimic 社区复现侧研究（#sec-g1-wbc）。'
+  }
+]
+---
+
+<PageLayout
+  title='Projects'
+  {headings}
+  info={config.integ?.waline?.enable ? { slug: '/projects', hideComment: true } : undefined}
+>
+  <p class='text-muted-foreground'>
+    围绕具身智能异构芯片评测、人形机器人全身运动控制仿真闭环以及自主实验诊断构建的开源系统与技术报告。
+  </p>
+
+  <h2 id='projects'>开源项目与研究系统<a class='anchor' href='#projects'>#</a></h2>
+  <ProjectSection
+    class='not-prose'
+    project={[
+      {
+        name: 'EmbodiedChipBench',
+        description:
+          '具身智能 12 项核心算法四平台跨芯片实测基准（A100+EPYC · Jetson AGX Orin 64GB · Orin NX 16GB · SpacemiT K3 RISC-V），覆盖精度、延迟、功耗、内存、跨芯数值偏差与编译消融 6 类指标；K3 官方 L4-2 Unitree G1 达 2,312 Hz（0.409 ms P50）。',
+        image: 'embodied-chip-bench.jpg',
+        links: [
+          { type: 'site', href: 'https://jnlin-re.github.io/embodied-chip-bench/' },
+          { type: 'doc', href: 'https://jnlin-re.github.io/embodied-chip-bench/#sec-g1-wbc' },
+          { type: 'github', href: 'https://github.com/jnlin-re/embodied-chip-bench' }
+        ]
+      },
+      {
+        name: 'Unitree G1 WBC 归档侧研究 (#sec-g1-wbc)',
+        description:
+          '【归档社区复现侧研究 · 非 L4-2 矩阵成员】对比单卡 A100 4h 训练的 SuperMimic（MuJoCo 跳跃真滞空 101.7 cm，18/19 完赛）与 NVIDIA SONIC v1.1，并在 SpacemiT K3 上以 ONNX Runtime + MuJoCo 实现 2.10 ms / 476.2 Hz 板端闭环（23+6 段录像）。',
+        image: 'g1-wbc-bench.jpg',
+        links: [
+          { type: 'site', href: 'https://jnlin-re.github.io/embodied-chip-bench/#sec-g1-wbc' },
+          { type: 'doc', href: 'https://jnlin-re.github.io/embodied-chip-bench/g1-wbc-bench.html' }
+        ]
+      },
+      {
+        name: 'Research Loop Studio',
+        description:
+          '闭环自主研究与实验故障定位可视化工作台，支持多阶段实验流程状态追踪、关键指标演化对比与异常根因诊断。',
+        image: 'research-loop-studio.png',
+        links: [
+          { type: 'site', href: 'https://jnlin-re.github.io/research-loop-studio/' },
+          { type: 'github', href: 'https://github.com/jnlin-re/research-loop-studio' }
+        ]
+      }
+    ]}
+  />
+
+  <h2 id='benchmark-matrix'>
+    基准亮点与分层架构矩阵<a class='anchor' href='#benchmark-matrix'>#</a>
+  </h2>
+  <p>
+    <strong>EmbodiedChipBench</strong> 将具身智能机器人软件栈拆解为四个关键层级（每层 3 项代表性算法，共 12 项），在云端训练/参考节点（A100 80GB + EPYC 9554，HBM 1,699.4 GB/s）与三类边缘/控制板平台（AGX Orin 64GB、Orin NX 16GB、SpacemiT K3 RVA23 LPDDR5 21.23 GB/s，带宽跨度 <strong>80.1×</strong>）上开展同口径评测：
+  </p>
+
+  <div class='not-prose my-6 grid grid-cols-1 gap-4 md:grid-cols-2'>
+    {
+      architectureLayers.map((item) => (
+        <div class='flex flex-col justify-between rounded-xl border border-border bg-card p-5 transition-all hover:border-foreground/25 hover:shadow-md'>
+          <div>
+            <div class='mb-2 flex items-center justify-between gap-2'>
+              <span class='rounded-md border border-primary/30 bg-primary/10 px-2.5 py-0.5 font-mono text-xs font-semibold text-primary'>
+                {item.layer}
+              </span>
+            </div>
+            <h3 class='mb-1 mt-0 text-lg font-semibold text-foreground'>{item.title}</h3>
+            <p class='mb-3 mt-0 font-mono text-xs text-muted-foreground'>{item.algorithms}</p>
+            <p class='m-0 text-sm leading-relaxed text-muted-foreground'>{item.summary}</p>
+          </div>
+        </div>
+      ))
+    }
+  </div>
+
+  <div class='not-prose mt-6 flex flex-wrap gap-3'>
+    <Button
+      title='打开 EmbodiedChipBench 交互基准'
+      class='w-fit'
+      href='https://jnlin-re.github.io/embodied-chip-bench/'
+      target='_blank'
+      rel='noopener noreferrer'
+      style='ahead'
+    >
+      <Icon class='size-4' name='earth' slot='before' />
+    </Button>
+    <Button
+      title='Unitree G1 全身运控归档侧研究 (#sec-g1-wbc)'
+      class='w-fit'
+      href='https://jnlin-re.github.io/embodied-chip-bench/#sec-g1-wbc'
+      target='_blank'
+      rel='noopener noreferrer'
+    >
+      <Icon class='size-4' name='play' slot='before' />
+    </Button>
+    <Button title='阅读基准技术解读博文' class='w-fit' href='/blog/embodied-chip-bench'>
+      <Icon class='size-4' name='document' slot='before' />
+    </Button>
+  </div>
+</PageLayout>

@@ -1,0 +1,172 @@
+import type { CardListData, Config, IntegrationUserConfig, ThemeUserConfig } from './types'
+
+export const theme: ThemeUserConfig = {
+  // === Basic configuration ===
+  /** Title for your website. Will be used in metadata and as browser tab title. */
+  title: "Junnuo's Blog",
+  /** Will be used in index page & copyright declaration */
+  author: '林君诺',
+  author_en: 'Junnuo Lin',
+  /** Description metadata for your website. Can be used in page metadata. */
+  description: '林君诺的个人主页与技术博客 · 具身智能、VLA 与 World Action Models (WAM)',
+  description_en: 'Junnuo Lin — Embodied AI, Vision-Language-Action (VLA), and World Action Models (WAM)',
+  /** The default favicon for your site which should be a path to an image in the `public/` directory. */
+  favicon: '/favicon/favicon.ico',
+  /** Specify the default language for this site. */
+  locale: {
+    lang: 'zh-CN',
+    attrs: 'zh_CN',
+    // Date locale
+    dateLocale: 'en-US',
+    dateOptions: {
+      day: 'numeric',
+      month: 'short',
+      year: 'numeric'
+    }
+  },
+  /** Set a logo image to show in the homepage. */
+  logo: {
+    src: 'src/assets/avatar.png',
+    alt: 'Junnuo Lin Avatar'
+  },
+
+  // === Global configuration ===
+  titleDelimiter: '•',
+  prerender: true,
+  npmCDN: 'https://cdn.jsdelivr.net/npm',
+
+  // in test
+  head: [],
+  customCss: [],
+
+  /** Configure the header of your site. */
+  header: {
+    menu: [
+      { title: 'Blog', link: '/blog/research' },
+      { title: 'Academic', link: '/academic' },
+      { title: 'Projects', link: '/projects' },
+      { title: 'Links', link: '/links' },
+      { title: 'About', link: '/about' }
+    ]
+  },
+
+  /** Configure the footer of your site. */
+  footer: {
+    // Registration information for ICP (optional)
+    registration: {},
+    /** Enable displaying a "Astro & Axi theme powered" link in your site's footer. */
+    credits: true,
+    /** Optional details about the social media accounts for this site. */
+    social: { github: 'https://github.com/jnlin-re', email: 'mailto:linjunnuo@qq.com' }
+  },
+
+  content: {
+    externalLinksContent: ' ↗',
+    /** Blog page size for pagination (optional) */
+    blogPageSize: 15,
+    externalLinkArrow: true, // show external link arrow
+    // Currently support weibo, x, bluesky
+    share: ['weibo', 'x', 'bluesky']
+  },
+
+  /** Personal information configuration */
+  personal: {
+    /** Your location */
+    location: 'China',
+    /** Your GitHub username */
+    githubUsername: 'jnlin-re',
+    /** Your email address */
+    email: 'linjunnuo@qq.com',
+    orcid: 'https://orcid.org/0009-0009-2755-1236',
+    /** Blog start date for statistics */
+    blogStartDate: '2026-08-23',
+    /** Domain configuration */
+    domains: {
+      main: 'jnlin-re.github.io',
+      githubPages: 'jnlin-re.github.io'
+    },
+  }
+}
+
+export const integ: IntegrationUserConfig = {
+  links: {
+    logbook: [
+    ],
+    // Yourself link info
+    applyTip: [
+      { name: 'Name', val: theme.title },
+      { name: 'Desc', val: 'VLA · WAM · Embodied AI' },
+      { name: 'Link', val: `https://jnlin-re.github.io` },
+      { name: 'Avatar', val: `https://jnlin-re.github.io/avatar/avatar.png` }
+    ]
+  },
+  // Enable page search function
+  pagefind: true,
+  // Add a random quote to the footer (default on homepage footer)
+  quote: {
+    // https://developer.hitokoto.cn/sentence/#%E8%AF%B7%E6%B1%82%E5%9C%B0%E5%9D%80
+    // server: 'https://v1.hitokoto.cn/?c=i',
+    // target: (data) => (data as { hitokoto: string }).hitokoto || 'Error'
+    // https://github.com/lukePeavey/quotable
+    server: 'https://api.quotable.io/quotes/random?maxLength=60',
+    target: `(data) => data[0]?.content`
+  },
+  // Tailwindcss typography
+  typography: {
+    // https://github.com/tailwindlabs/tailwindcss-typography
+    class:
+      'break-words prose prose-axi dark:prose-invert dark:prose-axi prose-headings:font-medium'
+  },
+  // A lightbox library that can add zoom effect
+  mediumZoom: {
+    enable: true, // disable it will not load the whole library
+    selector: '.prose .zoomable',
+    options: {
+      className: 'zoomable'
+    }
+  },
+  // Comment system
+  waline: {
+    enable: false,
+    // Server service link
+    server: 'https://waline.example.com/',
+    // Refer https://waline.js.org/en/guide/features/emoji.html
+    emoji: ['bmoji', 'weibo'],
+    // Refer https://waline.js.org/en/reference/client/props.html
+    additionalConfigs: {
+      // search: false,
+      pageview: true,
+      comment: true,
+      locale: {
+        reaction0: 'Like',
+        placeholder: 'Welcome to comment. (Email to receive replies. Login is unnecessary)'
+      },
+      imageUploader: false
+    }
+  }
+}
+
+export const terms: CardListData = {
+  title: 'Terms content',
+  list: [
+    {
+      title: 'Privacy Policy',
+      link: '/terms/privacy-policy'
+    },
+    {
+      title: 'Terms and Conditions',
+      link: '/terms/terms-and-conditions'
+    },
+    {
+      title: 'Copyright',
+      link: '/terms/copyright'
+    },
+    {
+      title: 'Disclaimer',
+      link: '/terms/disclaimer'
+    }
+  ]
+}
+
+const config = { ...theme, integ } as Config
+export default config

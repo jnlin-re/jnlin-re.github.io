@@ -1,0 +1,336 @@
+---
+import { Image } from 'astro:assets'
+import { Button, Card, Icon, Label, SimpleIcon } from '@/components/user'
+import BlogStats from '@/components/home/BlogStats.astro'
+import PageLayout from '@/layouts/BaseLayout.astro'
+import Section from '@/components/home/Section.astro'
+import avatar from '@/assets/avatar.png'
+import config from '@/site-config'
+import GitHubActivityCalendar from '@/components/home/GitHubActivityCalendar.astro'
+
+const orcidUrl = (config.personal as any)?.orcid || 'https://orcid.org/0009-0009-2755-1236'
+
+const newsItems = [
+  {
+    date: '2026.09',
+    title: 'Postgraduate destination update:',
+    detail:
+      ' Institute of Computing Technology, Chinese Academy of Sciences (ICT, CAS), through recommendation-based admission.'
+  },
+  {
+    date: '2026.07',
+    title: 'Completed a research internship at the National University of Defense Technology.',
+    detail:
+      ' Worked on ROS2 control, PyBullet grasping simulation, and real/sim interaction data collection for a wheeled robot.'
+  },
+  {
+    date: '2026.04',
+    title: 'LACK was indexed by SCI.',
+    detail: ' The paper was published in Information Sciences 735, Article 123077.'
+  },
+  {
+    date: '2026.04',
+    title: 'Completed a research internship at UESTC Shenzhen.',
+    detail:
+      ' Studied cross-modal knowledge transfer, VLM decoupling, and efficient compression for multimodal VLA agents.'
+  },
+  {
+    date: '2026.01',
+    title: 'LACK was published online.',
+    detail:
+      ' The work studies adaptive clustering and approximate nearest-neighbor search with a learning-augmented policy.'
+  }
+]
+---
+
+<PageLayout meta={{ title: 'Home' }} highlightColor='#659EB966'>
+  <main class='flex w-full flex-col items-center'>
+    <section class='animate mb-10 flex flex-col items-center gap-y-7' id='content-header'>
+      <div class='flex flex-col items-center gap-6 sm:flex-row sm:items-center sm:gap-x-7'>
+        <Image
+          src={avatar}
+          alt='Portrait of Junnuo Lin'
+          class='h-36 w-36 shrink-0 rounded-xl border border-border bg-card object-cover p-1 shadow-sm'
+          loading='eager'
+        />
+        <div class='flex flex-col items-center gap-y-3 text-center sm:items-start sm:text-left'>
+          <div class='flex flex-col gap-y-1'>
+            <div class='flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1 sm:justify-start'>
+              <h1 class='text-3xl font-bold tracking-tight text-foreground'>Junnuo Lin</h1>
+              <span class='text-lg font-normal text-muted-foreground'>林君诺</span>
+            </div>
+            <p class='text-sm text-muted-foreground'>
+              Heilongjiang Univ. · CS → Incoming Graduate Student @ ICT, CAS
+            </p>
+          </div>
+
+          <div class='flex flex-wrap justify-center gap-1.5 sm:justify-start'>
+            <Label title='China'>
+              <Icon name='location' class='size-4' slot='icon' />
+            </Label>
+            <Label
+              title='GitHub'
+              as='a'
+              href='https://github.com/jnlin-re'
+              target='_blank'
+              rel='noopener noreferrer'
+            >
+              <Icon name='github' class='size-4' slot='icon' />
+            </Label>
+            <Label title='Email' as='a' href='mailto:linjunnuo@qq.com'>
+              <Icon name='email' class='size-4' slot='icon' />
+            </Label>
+            <Label
+              title='ORCID'
+              as='a'
+              href={orcidUrl}
+              target='_blank'
+              rel='noopener noreferrer'
+            >
+              <SimpleIcon name='orcid' size='16' class='size-4' slot='icon' />
+            </Label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id='content' class='animate flex w-full flex-col gap-y-10 md:w-4/5 lg:w-5/6'>
+      <div id='about' class='scroll-mt-24'>
+        <Section title='About'>
+          <p class='leading-relaxed text-muted-foreground'>
+            I am an undergraduate student in{' '}
+            <strong class='font-medium text-foreground'>
+              Computer Science and Technology at Heilongjiang University
+            </strong>{' '}
+            and will pursue graduate studies at the{' '}
+            <strong class='font-medium text-foreground'>
+              Institute of Computing Technology, Chinese Academy of Sciences (ICT, CAS)
+            </strong>{' '}
+            through recommendation-based admission. My research interests center on{' '}
+            <strong class='font-medium text-foreground'>embodied intelligence</strong>, with a focus
+            on <strong class='font-medium text-foreground'>VLA</strong> and{' '}
+            <strong class='font-medium text-foreground'>world action models (WAM)</strong>.
+          </p>
+          <p class='leading-relaxed text-muted-foreground'>
+            I am interested in agents that go beyond visual-language understanding to predict
+            environmental dynamics, plan actions in latent space, and interact reliably with the
+            physical world through real-to-simulation data loops. My current experience spans{' '}
+            <strong class='font-medium text-foreground'>
+              model compression, knowledge distillation, robot control, simulation
+            </strong>
+            , and <strong class='font-medium text-foreground'>approximate nearest-neighbor search</strong>.
+          </p>
+
+          <div class='mt-1 flex flex-wrap items-center gap-2 text-xs'>
+            <span class='font-medium text-muted-foreground'>Research Focus:</span>
+            <span class='rounded-md border border-border bg-muted/60 px-2.5 py-1 font-medium text-foreground'>
+              VLA · Vision, language & action
+            </span>
+            <span class='text-muted-foreground'>→</span>
+            <span class='rounded-md border border-border bg-muted/60 px-2.5 py-1 font-medium text-foreground'>
+              Embodied AI · Perception & interaction
+            </span>
+            <span class='text-muted-foreground'>→</span>
+            <span class='rounded-md border border-primary/30 bg-primary/10 px-2.5 py-1 font-semibold text-primary'>
+              WAM (World Action Models)
+            </span>
+          </div>
+
+          <blockquote class='mt-1 rounded-lg border-l-2 border-primary/60 bg-muted/30 px-3.5 py-2 text-sm italic text-muted-foreground'>
+            “Turn complex systems into observable, reasoned, and verifiable parts, then bring them
+            back to the physical world.”
+          </blockquote>
+
+          <Button title='More about me' class='mt-1 w-fit self-end' href='/en/academic' style='ahead' />
+        </Section>
+      </div>
+
+      <div id='education' class='scroll-mt-24'>
+        <Section title='Education'>
+          <Card
+            as='a'
+            heading='Institute of Computing Technology, CAS (ICT, CAS)'
+            subheading='Incoming Graduate Student (Recommended Admission) · Embodied AI'
+            date='Sep 2026 (Incoming)'
+            href='http://www.ict.ac.cn/'
+          />
+          <Card
+            as='a'
+            heading='National University of Defense Technology (NUDT)'
+            subheading='Research Intern · Embodied Control & Sim-to-Real Data Loop (Mentor: Prof. Chenyang Zhu)'
+            date='Jun 2026 - Jul 2026'
+            href='https://www.zhuchenyang.net/'
+          />
+          <Card
+            as='a'
+            heading='Shenzhen Institute for Advanced Study, UESTC'
+            subheading='Research Intern · Multimodal VLA Model Compression (Mentor: Prof. Xiangkun He)'
+            date='Oct 2025 - Apr 2026'
+            href='https://xiangkunhe.github.io/'
+          />
+          <Card
+            as='a'
+            heading='Heilongjiang University'
+            subheading='B.Eng. in Computer Science and Technology (2026 National Scholarship)'
+            date='Sep 2023 - Jun 2027'
+            href='https://www.hlju.edu.cn/'
+          />
+        </Section>
+      </div>
+
+      <div id='projects' class='scroll-mt-24'>
+        <Section title='Featured'>
+          <div class='group relative overflow-hidden rounded-xl border border-border bg-card p-5 transition-all duration-200 hover:border-foreground/25 hover:shadow-md'>
+            <div class='flex flex-col gap-y-3'>
+              <div class='flex flex-wrap items-center justify-between gap-2'>
+                <span class='text-xs font-medium uppercase tracking-wider text-primary'>
+                  Featured System · Heterogeneous Benchmark
+                </span>
+                <span class='font-mono text-xs text-muted-foreground'>
+                  A100 + EPYC · AGX Orin 64GB · Orin NX 16GB · SpacemiT K3 (RISC-V)
+                </span>
+              </div>
+
+              <h3 class='text-lg font-semibold leading-snug text-foreground transition-colors group-hover:text-primary'>
+                EmbodiedChipBench: 12 Embodied-AI Algorithms Across 4 Heterogeneous Platforms
+              </h3>
+
+              <p class='text-sm leading-relaxed text-muted-foreground'>
+                Three representative algorithms per layer across the robotics stack — L1 3D vision,
+                L2 VLA policies, L3 inverse kinematics & safety filters, and L4 whole-body control —
+                benchmarked under a unified protocol across cloud A100, 64 GB AGX Orin, 25 W Orin NX,
+                and SpacemiT K3 RVA23 RISC-V, covering accuracy, latency, power, memory, cross-chip
+                numerical deviation, and compile ablations, alongside an archived Unitree G1 WBC
+                closed-loop side study.
+              </p>
+
+              <div class='flex flex-wrap gap-1.5'>
+                {
+                  [
+                    '12 Algos × 4 Chips',
+                    'K3 Official G1: 2,312 Hz',
+                    '80.1× BW Gap',
+                    '23+6 Closed-Loop Clips'
+                  ].map((metric) => (
+                    <span class='rounded-md border border-border/80 bg-muted/50 px-2.5 py-0.5 font-mono text-xs font-medium text-foreground'>
+                      {metric}
+                    </span>
+                  ))
+                }
+              </div>
+
+              <div class='mt-1 flex flex-wrap items-center gap-2 pt-1'>
+                <a
+                  href='https://jnlin-re.github.io/embodied-chip-bench/'
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  class='inline-flex items-center gap-1.5 rounded-lg border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/20'
+                >
+                  <Icon name='earth' class='size-3.5' />
+                  Interactive Benchmark ↗
+                </a>
+                <a
+                  href='https://jnlin-re.github.io/embodied-chip-bench/#sec-g1-wbc'
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  class='inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/60 px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground'
+                >
+                  <Icon name='play' class='size-3.5' />
+                  Unitree G1 WBC (#sec-g1-wbc) ↗
+                </a>
+                <a
+                  href='/en/blog/embodied-chip-bench'
+                  class='inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/60 px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground'
+                >
+                  <Icon name='document' class='size-3.5' />
+                  Technical Post →
+                </a>
+                <a
+                  href='https://github.com/jnlin-re/embodied-chip-bench'
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  class='inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/60 px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground'
+                >
+                  <Icon name='github' class='size-3.5' />
+                  GitHub ↗
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div class='group relative overflow-hidden rounded-xl border border-border bg-card p-5 transition-all duration-200 hover:border-foreground/25 hover:shadow-md'>
+            <div class='flex flex-col gap-y-2.5'>
+              <div class='flex flex-wrap items-center justify-between gap-2'>
+                <span class='text-xs font-medium uppercase tracking-wider text-primary'>
+                  Research Tooling · Diagnostics Studio
+                </span>
+                <span class='font-mono text-xs text-muted-foreground'>Python · Interactive Studio</span>
+              </div>
+
+              <h3 class='text-lg font-semibold leading-snug text-foreground transition-colors group-hover:text-primary'>
+                Research Loop Studio: Closed-Loop Autonomous Research & Diagnostics Visualization Studio
+              </h3>
+
+              <p class='text-sm leading-relaxed text-muted-foreground'>
+                Interactive experiment visualization and diagnostics studio for closed-loop
+                autonomous research, supporting multi-stage run tracking, metric evolution
+                comparison, and failure root-cause localization.
+              </p>
+
+              <div class='mt-0.5 flex flex-wrap items-center gap-2 pt-1'>
+                <a
+                  href='https://jnlin-re.github.io/research-loop-studio/'
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  class='inline-flex items-center gap-1.5 rounded-lg border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/20'
+                >
+                  <Icon name='earth' class='size-3.5' />
+                  Live Studio ↗
+                </a>
+                <a
+                  href='https://github.com/jnlin-re/research-loop-studio'
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  class='inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/60 px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground'
+                >
+                  <Icon name='github' class='size-3.5' />
+                  GitHub ↗
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <Button title='All projects' class='w-fit self-end' href='/en/projects' style='ahead' />
+        </Section>
+      </div>
+
+      <div id='news' class='scroll-mt-24'>
+        <Section title='News'>
+          <div class='rounded-xl border border-border bg-card px-5 py-3'>
+            <ul class='divide-y divide-border/60'>
+              {
+                newsItems.map((item) => (
+                  <li class='flex flex-col gap-1 py-2.5 text-sm sm:flex-row sm:items-baseline sm:gap-4'>
+                    <span class='shrink-0 font-mono text-xs font-medium text-primary sm:w-16'>
+                      {item.date}
+                    </span>
+                    <p class='leading-relaxed text-muted-foreground'>
+                      <strong class='font-medium text-foreground'>{item.title}</strong>
+                      {item.detail}
+                    </p>
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+        </Section>
+      </div>
+
+      <Section title='Statistics'>
+        <BlogStats blogStartDate={new Date('2026-08-23')} />
+      </Section>
+
+      <GitHubActivityCalendar username='jnlin-re' />
+    </div>
+  </main>
+</PageLayout>

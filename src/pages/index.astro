@@ -1,0 +1,308 @@
+---
+import { Image } from 'astro:assets'
+import { Button, Card, Icon, Label, SimpleIcon } from '@/components/user'
+import GitHubActivityCalendar from '@/components/home/GitHubActivityCalendar.astro'
+import PageLayout from '@/layouts/BaseLayout.astro'
+import Section from '@/components/home/Section.astro'
+import BlogStats from '@/components/home/BlogStats.astro'
+import avatar from '@/assets/avatar.png'
+import config from '@/site-config'
+
+const orcidUrl = (config.personal as any)?.orcid || 'https://orcid.org/0009-0009-2755-1236'
+
+const newsItems = [
+  {
+    date: '2026.09',
+    title: '保研去向更新：',
+    detail: '中国科学院计算技术研究所（中科院计算所）。'
+  },
+  {
+    date: '2026.07',
+    title: '完成国防科技大学科研实习。',
+    detail: '围绕轮式机器人完成 ROS2 真机控制、PyBullet 仿真夹取及真实/仿真交互数据采集。'
+  },
+  {
+    date: '2026.04',
+    title: 'LACK 完成 SCI 收录检索。',
+    detail: '论文发表于 Information Sciences 735，Article 123077。'
+  },
+  {
+    date: '2026.04',
+    title: '完成电子科技大学深圳科研实习。',
+    detail: '开展多模态 VLA 的跨模态知识迁移、VLM 拆分与高效压缩研究。'
+  },
+  {
+    date: '2026.01',
+    title: 'LACK 在线发表。',
+    detail: '研究学习增强策略下的自适应聚类与近似最近邻搜索。'
+  }
+]
+---
+
+<PageLayout meta={{ title: 'Home' }} highlightColor='#659EB966'>
+  <main class='flex w-full flex-col items-center'>
+    <section class='animate mb-10 flex flex-col items-center gap-y-7' id='content-header'>
+      <div class='flex flex-col items-center gap-6 sm:flex-row sm:items-center sm:gap-x-7'>
+        <Image
+          src={avatar}
+          alt='林君诺的头像'
+          class='h-36 w-36 shrink-0 rounded-xl border border-border bg-card object-cover p-1 shadow-sm'
+          loading='eager'
+        />
+        <div class='flex flex-col items-center gap-y-3 text-center sm:items-start sm:text-left'>
+          <div class='flex flex-col gap-y-1'>
+            <div class='flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1 sm:justify-start'>
+              <h1 class='text-3xl font-bold tracking-tight text-foreground'>林君诺</h1>
+              <span class='text-lg font-normal text-muted-foreground'>Junnuo Lin</span>
+            </div>
+            <p class='text-sm text-muted-foreground'>
+              黑龙江大学 · 计算机科学与技术 → 中科院计算所（2026 推免）
+            </p>
+          </div>
+
+          <div class='flex flex-wrap justify-center gap-1.5 sm:justify-start'>
+            <Label title='China'>
+              <Icon name='location' class='size-4' slot='icon' />
+            </Label>
+            <Label
+              title='GitHub'
+              as='a'
+              href='https://github.com/jnlin-re'
+              target='_blank'
+              rel='noopener noreferrer'
+            >
+              <Icon name='github' class='size-4' slot='icon' />
+            </Label>
+            <Label title='Email' as='a' href='mailto:linjunnuo@qq.com'>
+              <Icon name='email' class='size-4' slot='icon' />
+            </Label>
+            <Label
+              title='ORCID'
+              as='a'
+              href={orcidUrl}
+              target='_blank'
+              rel='noopener noreferrer'
+            >
+              <SimpleIcon name='orcid' size='16' class='size-4' slot='icon' />
+            </Label>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <div id='content' class='animate flex w-full flex-col gap-y-10 md:w-4/5 lg:w-5/6'>
+      <div id='about' class='scroll-mt-24'>
+        <Section title='About'>
+          <p class='leading-relaxed text-muted-foreground'>
+            我目前是<strong class='font-medium text-foreground'>黑龙江大学计算机科学与技术专业</strong>本科生，已推免至<strong class='font-medium text-foreground'>中国科学院计算技术研究所</strong>。研究兴趣集中在<strong class='font-medium text-foreground'>具身智能</strong>领域，主要关注
+            <strong class='font-medium text-foreground'>VLA</strong> 和 <strong class='font-medium text-foreground'>world action models（WAM）</strong>。
+          </p>
+          <p class='leading-relaxed text-muted-foreground'>
+            我希望让智能体不仅能够理解视觉与语言，还能在潜在空间中预测环境变化、规划动作，并通过真实与仿真数据闭环稳定地作用于物理世界。现阶段的研究经历覆盖<strong class='font-medium text-foreground'>模型压缩、知识蒸馏、机器人控制、仿真环境</strong>和<strong class='font-medium text-foreground'>近似最近邻搜索</strong>。
+          </p>
+
+          <div class='mt-1 flex flex-wrap items-center gap-2 text-xs'>
+            <span class='font-medium text-muted-foreground'>研究方向：</span>
+            <span class='rounded-md border border-border bg-muted/60 px-2.5 py-1 font-medium text-foreground'>
+              VLA · 视觉、语言与行动
+            </span>
+            <span class='text-muted-foreground'>→</span>
+            <span class='rounded-md border border-border bg-muted/60 px-2.5 py-1 font-medium text-foreground'>
+              具身智能 · 感知与交互
+            </span>
+            <span class='text-muted-foreground'>→</span>
+            <span class='rounded-md border border-primary/30 bg-primary/10 px-2.5 py-1 font-semibold text-primary'>
+              WAM (World Action Models)
+            </span>
+          </div>
+
+          <blockquote class='mt-1 rounded-lg border-l-2 border-primary/60 bg-muted/30 px-3.5 py-2 text-sm italic text-muted-foreground'>
+            “把复杂系统拆成可观察、可推理、可验证的环节，再把它们带回真实世界。”
+          </blockquote>
+
+          <Button title='More about me' class='mt-1 w-fit self-end' href='/academic' style='ahead' />
+        </Section>
+      </div>
+
+      <div id='education' class='scroll-mt-24'>
+        <Section title='Education'>
+          <Card
+            as='a'
+            heading='中国科学院计算技术研究所 (ICT, CAS)'
+            subheading='推免准研究生 · 具身智能方向'
+            date='Sep 2026 (Incoming)'
+            href='http://www.ict.ac.cn/'
+          />
+          <Card
+            as='a'
+            heading='国防科技大学 (NUDT)'
+            subheading='科研实习生 · 具身智能操控与仿真数据闭环（指导教师：朱晨阳老师）'
+            date='Jun 2026 - Jul 2026'
+            href='https://www.zhuchenyang.net/'
+          />
+          <Card
+            as='a'
+            heading='电子科技大学深圳高等研究院 (UESTC Shenzhen)'
+            subheading='科研实习生 · 多模态 VLA 模型压缩（指导教师：何祥坤老师）'
+            date='Oct 2025 - Apr 2026'
+            href='https://xiangkunhe.github.io/'
+          />
+          <Card
+            as='a'
+            heading='黑龙江大学 (Heilongjiang University)'
+            subheading='计算机科学与技术 · 本科（2026 国家奖学金）'
+            date='Sep 2023 - Jun 2027'
+            href='https://www.hlju.edu.cn/'
+          />
+        </Section>
+      </div>
+
+      <div id='projects' class='scroll-mt-24'>
+        <Section title='Featured'>
+          <div class='group relative overflow-hidden rounded-xl border border-border bg-card p-5 transition-all duration-200 hover:border-foreground/25 hover:shadow-md'>
+            <div class='flex flex-col gap-y-3'>
+              <div class='flex flex-wrap items-center justify-between gap-2'>
+                <span class='text-xs font-medium uppercase tracking-wider text-primary'>
+                  精选系统 · 异构具身基准
+                </span>
+                <span class='font-mono text-xs text-muted-foreground'>
+                  A100 + EPYC · AGX Orin 64GB · Orin NX 16GB · SpacemiT K3 (RISC-V)
+                </span>
+              </div>
+
+              <h3 class='text-lg font-semibold leading-snug text-foreground transition-colors group-hover:text-primary'>
+                EmbodiedChipBench：具身智能 12 项核心算法四平台跨芯片实测
+              </h3>
+
+              <p class='text-sm leading-relaxed text-muted-foreground'>
+                按机器人软件栈 L1 三维视觉 → L2 VLA 策略 → L3 逆解与安全护栏 → L4 全身运控，每层 3 项代表算法，在云端服务器、64GB 边缘旗舰、25W 紧凑模组与国产 RVA23 控制板上同口径实测精度、延迟、功耗、内存、跨芯数值偏差与编译消融，并附归档宇树 G1 全身运控闭环对比侧研究。
+              </p>
+
+              <div class='flex flex-wrap gap-1.5'>
+                {
+                  [
+                    '12 Algos × 4 Chips',
+                    'K3 Official G1: 2,312 Hz',
+                    '80.1× BW Gap',
+                    '23+6 Closed-Loop Clips'
+                  ].map((metric) => (
+                    <span class='rounded-md border border-border/80 bg-muted/50 px-2.5 py-0.5 font-mono text-xs font-medium text-foreground'>
+                      {metric}
+                    </span>
+                  ))
+                }
+              </div>
+
+              <div class='mt-1 flex flex-wrap items-center gap-2 pt-1'>
+                <a
+                  href='https://jnlin-re.github.io/embodied-chip-bench/'
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  class='inline-flex items-center gap-1.5 rounded-lg border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/20'
+                >
+                  <Icon name='earth' class='size-3.5' />
+                  交互式基准 ↗
+                </a>
+                <a
+                  href='https://jnlin-re.github.io/embodied-chip-bench/#sec-g1-wbc'
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  class='inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/60 px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground'
+                >
+                  <Icon name='play' class='size-3.5' />
+                  Unitree G1 WBC (#sec-g1-wbc) ↗
+                </a>
+                <a
+                  href='/blog/embodied-chip-bench'
+                  class='inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/60 px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground'
+                >
+                  <Icon name='document' class='size-3.5' />
+                  技术解读 →
+                </a>
+                <a
+                  href='https://github.com/jnlin-re/embodied-chip-bench'
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  class='inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/60 px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground'
+                >
+                  <Icon name='github' class='size-3.5' />
+                  GitHub ↗
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <div class='group relative overflow-hidden rounded-xl border border-border bg-card p-5 transition-all duration-200 hover:border-foreground/25 hover:shadow-md'>
+            <div class='flex flex-col gap-y-2.5'>
+              <div class='flex flex-wrap items-center justify-between gap-2'>
+                <span class='text-xs font-medium uppercase tracking-wider text-primary'>
+                  科研工具 · 实验诊断工作台
+                </span>
+                <span class='font-mono text-xs text-muted-foreground'>Python · Interactive Studio</span>
+              </div>
+
+              <h3 class='text-lg font-semibold leading-snug text-foreground transition-colors group-hover:text-primary'>
+                Research Loop Studio：闭环自主研究与故障定位可视化系统
+              </h3>
+
+              <p class='text-sm leading-relaxed text-muted-foreground'>
+                面向闭环实验迭代与系统诊断的交互式可视化工作台，支持多阶段实验轨迹追踪、关键指标演化对比与故障根因定位。
+              </p>
+
+              <div class='mt-0.5 flex flex-wrap items-center gap-2 pt-1'>
+                <a
+                  href='https://jnlin-re.github.io/research-loop-studio/'
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  class='inline-flex items-center gap-1.5 rounded-lg border border-primary/40 bg-primary/10 px-3 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/20'
+                >
+                  <Icon name='earth' class='size-3.5' />
+                  在线工作台 ↗
+                </a>
+                <a
+                  href='https://github.com/jnlin-re/research-loop-studio'
+                  target='_blank'
+                  rel='noopener noreferrer'
+                  class='inline-flex items-center gap-1.5 rounded-lg border border-border bg-muted/60 px-3 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/20 hover:text-foreground'
+                >
+                  <Icon name='github' class='size-3.5' />
+                  GitHub ↗
+                </a>
+              </div>
+            </div>
+          </div>
+
+          <Button title='All projects' class='w-fit self-end' href='/projects' style='ahead' />
+        </Section>
+      </div>
+
+      <div id='news' class='scroll-mt-24'>
+        <Section title='News'>
+          <div class='rounded-xl border border-border bg-card px-5 py-3'>
+            <ul class='divide-y divide-border/60'>
+              {
+                newsItems.map((item) => (
+                  <li class='flex flex-col gap-1 py-2.5 text-sm sm:flex-row sm:items-baseline sm:gap-4'>
+                    <span class='shrink-0 font-mono text-xs font-medium text-primary sm:w-16'>
+                      {item.date}
+                    </span>
+                    <p class='leading-relaxed text-muted-foreground'>
+                      <strong class='font-medium text-foreground'>{item.title}</strong>
+                      {item.detail}
+                    </p>
+                  </li>
+                ))
+              }
+            </ul>
+          </div>
+        </Section>
+      </div>
+
+      <Section title='Statistics'>
+        <BlogStats blogStartDate={new Date('2026-08-23')} />
+      </Section>
+
+      <GitHubActivityCalendar username='jnlin-re' />
+    </div>
+  </main>
+</PageLayout>
