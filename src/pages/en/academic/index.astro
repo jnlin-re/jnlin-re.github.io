@@ -16,7 +16,6 @@ const headings = [
   { depth: 2, slug: 'about-me', text: 'About Me' },
   { depth: 2, slug: 'research-interests', text: 'Research Interests' },
   { depth: 2, slug: 'news', text: 'News' },
-  { depth: 2, slug: 'research', text: 'Research Experience' },
   { depth: 2, slug: 'publications', text: 'Publications & Patent' },
   { depth: 2, slug: 'open-source-projects', text: 'Open-source Systems' },
   { depth: 2, slug: 'honors', text: 'Honors & Awards' }
@@ -29,19 +28,9 @@ const newsItems = [
     body: ' Institute of Computing Technology, Chinese Academy of Sciences (ICT, CAS), through recommendation-based admission.'
   },
   {
-    date: '2026.07',
-    lead: 'Completed a research internship at the National University of Defense Technology.',
-    body: ' Worked on ROS2 control, PyBullet grasping simulation, and real/sim interaction data collection for a wheeled robot.'
-  },
-  {
     date: '2026.04',
     lead: 'LACK was indexed by SCI.',
     body: ' The paper was published in Information Sciences 735, Article 123077.'
-  },
-  {
-    date: '2026.04',
-    lead: 'Completed a research internship at UESTC Shenzhen.',
-    body: ' Studied cross-modal knowledge transfer, VLM decoupling, and efficient compression for multimodal VLA agents.'
   },
   {
     date: '2026.01',
@@ -74,7 +63,7 @@ const honors = [
 >
   <h2 id='about-me'>About Me<a class='anchor' href='#about-me'>#</a></h2>
   <p>
-    I am an undergraduate student in <strong>Computer Science and Technology at Heilongjiang University</strong> (2023–2027) and an incoming graduate student at the <strong>Institute of Computing Technology, Chinese Academy of Sciences (ICT, CAS)</strong> via recommendation-based admission (starting September 2026). My research interests center on <strong>embodied intelligence</strong>, with a focus on <strong>vision-language-action (VLA)</strong> models and <strong>world action models (WAM)</strong>.
+    My research interests center on <strong>embodied intelligence</strong>, with a focus on <strong>vision-language-action (VLA)</strong> models and <strong>world action models (WAM)</strong>.
   </p>
   <p>
     I am interested in agents that go beyond visual-language understanding to predict environmental dynamics, plan actions in latent space, and interact reliably with the physical world through real-to-simulation data loops. My current experience spans <strong>model compression, knowledge distillation, robot control, simulation</strong>, and <strong>approximate nearest-neighbor search</strong>.
@@ -176,83 +165,13 @@ const honors = [
     </ul>
   </div>
 
-  <h2 id='research'>Research Experience<a class='anchor' href='#research'>#</a></h2>
-  <div class='not-prose space-y-4'>
-    <div class='rounded-xl border border-border bg-card p-5 transition-all hover:border-foreground/25 hover:shadow-md'>
-      <div class='mb-2 flex flex-wrap items-baseline justify-between gap-2'>
-        <h3 class='m-0 text-lg font-semibold text-foreground'>
-          National University of Defense Technology · Embodied Control and Sim-to-Real Data Loop
-        </h3>
-        <span class='font-mono text-xs font-medium text-muted-foreground'>2026.06 - 2026.07</span>
-      </div>
-      <p class='mb-2.5 mt-0 text-sm text-muted-foreground'>
-        Mentor:{' '}
-        <a
-          href='https://www.zhuchenyang.net/'
-          target='_blank'
-          rel='noopener noreferrer'
-          class='font-medium text-primary hover:underline'
-        >
-          Prof. Chenyang Zhu
-        </a>
-      </p>
-      <p class='m-0 text-sm leading-relaxed text-muted-foreground'>
-        Integrated ROS2 chassis control, sensor access, and real-robot debugging; built a PyBullet
-        grasping environment; and collected real/sim interaction data for later{' '}
-        <strong class='font-medium text-foreground'>VLA fine-tuning</strong> and closed-loop
-        research.
-      </p>
-    </div>
-
-    <div class='rounded-xl border border-border bg-card p-5 transition-all hover:border-foreground/25 hover:shadow-md'>
-      <div class='mb-2 flex flex-wrap items-baseline justify-between gap-2'>
-        <h3 class='m-0 text-lg font-semibold text-foreground'>
-          UESTC Shenzhen · Multimodal VLA Model Compression
-        </h3>
-        <span class='font-mono text-xs font-medium text-muted-foreground'>2025.10 - 2026.04</span>
-      </div>
-      <p class='mb-2.5 mt-0 text-sm text-muted-foreground'>
-        Mentor:{' '}
-        <a
-          href='https://xiangkunhe.github.io/'
-          target='_blank'
-          rel='noopener noreferrer'
-          class='font-medium text-primary hover:underline'
-        >
-          Prof. Xiangkun He
-        </a>
-      </p>
-      <p class='mb-3 mt-0 text-sm leading-relaxed text-muted-foreground'>
-        Decoupled and reorganized <strong class='font-medium text-foreground'>VLM weights</strong>{' '}
-        from SimLingo / ReCogDrive-related models, then used{' '}
-        <strong class='font-medium text-foreground'>Logit KD + Vision KD</strong> and action-head
-        fine-tuning. CE Loss decreased from{' '}
-        <strong class='font-medium text-foreground'>3.1851 to 2.0031</strong>, and Perplexity from{' '}
-        <strong class='font-medium text-foreground'>24.17 to 7.41</strong>.
-      </p>
-      <div class='flex flex-wrap gap-2'>
-        <span class='rounded-md border border-primary/30 bg-primary/10 px-2.5 py-0.5 font-mono text-xs font-medium text-primary'>
-          CE Loss: 3.1851 → 2.0031
-        </span>
-        <span class='rounded-md border border-primary/30 bg-primary/10 px-2.5 py-0.5 font-mono text-xs font-medium text-primary'>
-          Perplexity: 24.17 → 7.41
-        </span>
-      </div>
-    </div>
-  </div>
-
   <h2 id='publications'>Publications & Patent<a class='anchor' href='#publications'>#</a></h2>
   <PublicationSection
     publications={[
       {
         title:
           'LACK: Adaptive k-means Clustering with Learning-augmented Policy for Approximate K Nearest Neighbor Search',
-        authors: [
-          { name: 'Zhihao Chen' },
-          { name: 'Junnuo Lin', isMe: true },
-          { name: 'Lingli Li', homepage: 'https://jsj.hlju.edu.cn/info/1100/2128.htm' },
-          { name: 'Yongnan Liu' }
-        ],
+        authors: [],
         venue: 'Information Sciences, Volume 735, Article 123077',
         year: '2026',
         type: 'journal',

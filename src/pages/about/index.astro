@@ -53,7 +53,7 @@ const stackGroups = [
     <Spoiler>曾是 ACM/ICPC 与 CCPC 算法竞赛选手，如今致力于把算法带回真实物理世界</Spoiler>
   </p>
   <p>
-    你好，我是<strong>{config.author}</strong>，目前就读于<strong>黑龙江大学计算机科学与技术专业</strong>，已推免至<strong>中国科学院计算技术研究所（ICT, CAS）</strong>。我的研究围绕<strong>具身智能（Embodied AI）</strong>展开，重点关注<strong>视觉-语言-动作模型（VLA）</strong>、<strong>世界动作模型（WAM）</strong>以及跨异构计算平台的实时控制部署。
+    你好，我是<strong>{config.author}</strong>。我关注<strong>具身智能</strong>，尤其是<strong>视觉-语言-动作模型（VLA）</strong>、<strong>世界动作模型（WAM）</strong>，以及这些模型在不同硬件上的实时部署。
   </p>
   <p>
     在这里，我记录从多模态模型压缩蒸馏、机器人真机与物理仿真数据闭环，到云-边-端异构芯片实测的工程细节与思考。
@@ -68,7 +68,7 @@ const stackGroups = [
     <p>“把复杂系统拆成可观察、可推理、可验证的环节，再把它们带回真实世界。”</p>
   </blockquote>
   <p>
-    具身智能系统往往横跨高层语义感知、潜在空间动作规划与底层高频刚体控制。无论是在电子科技大学深圳高研院围绕 VLM 权重解耦与跨模态蒸馏降低模型困惑度，在国防科技大学打通 ROS2 底盘与 PyBullet 夹取数据闭环，还是在 <code>EmbodiedChipBench</code> 中对齐 A100、Jetson Orin 与 RISC-V 控制板的算子误差与实时死线，我都坚持以可复现的定量指标和闭环实验来检验每一个系统假设。
+    同一套控制算法从 GPU 搬到机器人控制板上，输出会偏差多少？每一步还能按时完成吗？在 <code>EmbodiedChipBench</code> 中，我用相同的输入对比 A100、Jetson Orin 和 RISC-V 控制板上的计算误差和延迟，再用闭环实验检验这些差异对控制效果的影响。
   </p>
 
   <h2 id='tools'>工具与技术栈<a class='anchor' href='#tools'>#</a></h2>

@@ -12,7 +12,7 @@ const { links } = config.integ
 const linksConf = links || { logbook: [], applyTip: [] }
 
 const headings = [
-  { depth: 2, slug: 'common-links', text: 'Mentors and theme author' },
+  { depth: 2, slug: 'common-links', text: 'Theme author' },
   { depth: 2, slug: 'apply-links', text: 'Link exchange' },
   ...(config.personal?.domains?.friendCircle ? [{ depth: 2, slug: 'small-circle', text: 'Small Circle' }] : [])
 ]
@@ -32,7 +32,7 @@ const { friends } = friendsData
           </svg>
         </div>
         <div>
-          <h2 id='common-links' class='text-2xl font-semibold m-0'>Mentors and theme author</h2>
+          <h2 id='common-links' class='text-2xl font-semibold m-0'>Theme author</h2>
           <p class='text-sm text-muted-foreground m-0'>People who have guided my research and helped shape this site.</p>
         </div>
       </div>

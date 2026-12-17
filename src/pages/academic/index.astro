@@ -16,7 +16,6 @@ const headings = [
   { depth: 2, slug: 'about-me', text: '关于我' },
   { depth: 2, slug: 'research-interests', text: '研究兴趣' },
   { depth: 2, slug: 'news', text: '学术动态' },
-  { depth: 2, slug: 'research', text: '科研经历' },
   { depth: 2, slug: 'publications', text: '论文与专利' },
   { depth: 2, slug: 'open-source-projects', text: '开源系统' },
   { depth: 2, slug: 'honors', text: '荣誉与奖项' }
@@ -29,19 +28,9 @@ const newsItems = [
     body: '中国科学院计算技术研究所（中科院计算所）。'
   },
   {
-    date: '2026.07',
-    lead: '完成国防科技大学科研实习。',
-    body: '围绕轮式机器人完成 ROS2 真机控制、PyBullet 仿真夹取及真实/仿真交互数据采集。'
-  },
-  {
     date: '2026.04',
     lead: 'LACK 完成 SCI 收录检索。',
     body: '论文发表于 Information Sciences 735，Article 123077。'
-  },
-  {
-    date: '2026.04',
-    lead: '完成电子科技大学深圳科研实习。',
-    body: '开展多模态 VLA 的跨模态知识迁移、VLM 拆分与高效压缩研究。'
   },
   {
     date: '2026.01',
@@ -66,7 +55,7 @@ const honors = [
 >
   <h2 id='about-me'>关于我<a class='anchor' href='#about-me'>#</a></h2>
   <p>
-    我目前是<strong>黑龙江大学计算机科学与技术专业</strong>本科生（2023—2027），已通过推荐免试录取至<strong>中国科学院计算技术研究所（ICT, CAS）</strong>攻读研究生（2026 年 9 月入学）。我的研究兴趣集中在<strong>具身智能（Embodied Intelligence）</strong>领域，重点关注<strong>视觉-语言-动作模型（VLA）</strong>与<strong>世界动作模型（World Action Models, WAM）</strong>。
+    我的研究兴趣集中在<strong>具身智能（Embodied Intelligence）</strong>领域，重点关注<strong>视觉-语言-动作模型（VLA）</strong>与<strong>世界动作模型（World Action Models, WAM）</strong>。
   </p>
   <p>
     我希望让智能体不仅能够理解视觉与语言，还能在潜在空间中预测环境变化、规划动作，并通过真实与仿真数据闭环稳定地作用于物理世界。现阶段的研究经历覆盖<strong>模型压缩、知识蒸馏、机器人控制、仿真环境</strong>和<strong>近似最近邻搜索</strong>。
@@ -166,79 +155,13 @@ const honors = [
     </ul>
   </div>
 
-  <h2 id='research'>科研经历<a class='anchor' href='#research'>#</a></h2>
-  <div class='not-prose space-y-4'>
-    <div class='rounded-xl border border-border bg-card p-5 transition-all hover:border-foreground/25 hover:shadow-md'>
-      <div class='mb-2 flex flex-wrap items-baseline justify-between gap-2'>
-        <h3 class='m-0 text-lg font-semibold text-foreground'>
-          国防科技大学 · 具身智能操控与仿真数据闭环
-        </h3>
-        <span class='font-mono text-xs font-medium text-muted-foreground'>2026.06 - 2026.07</span>
-      </div>
-      <p class='mb-2.5 mt-0 text-sm text-muted-foreground'>
-        指导教师：
-        <a
-          href='https://www.zhuchenyang.net/'
-          target='_blank'
-          rel='noopener noreferrer'
-          class='font-medium text-primary hover:underline'
-        >
-          朱晨阳老师
-        </a>
-      </p>
-      <p class='m-0 text-sm leading-relaxed text-muted-foreground'>
-        完成 ROS2 底盘运动控制、传感器信息读取与真机调试；搭建 PyBullet 夹取仿真环境；采集真实与仿真交互数据，为后续{' '}
-        <strong class='font-medium text-foreground'>VLA 微调</strong>与数据闭环研究提供基础。
-      </p>
-    </div>
-
-    <div class='rounded-xl border border-border bg-card p-5 transition-all hover:border-foreground/25 hover:shadow-md'>
-      <div class='mb-2 flex flex-wrap items-baseline justify-between gap-2'>
-        <h3 class='m-0 text-lg font-semibold text-foreground'>
-          电子科技大学深圳高等研究院 · 多模态 VLA 模型压缩
-        </h3>
-        <span class='font-mono text-xs font-medium text-muted-foreground'>2025.10 - 2026.04</span>
-      </div>
-      <p class='mb-2.5 mt-0 text-sm text-muted-foreground'>
-        指导教师：
-        <a
-          href='https://xiangkunhe.github.io/'
-          target='_blank'
-          rel='noopener noreferrer'
-          class='font-medium text-primary hover:underline'
-        >
-          何祥坤老师
-        </a>
-      </p>
-      <p class='mb-3 mt-0 text-sm leading-relaxed text-muted-foreground'>
-        围绕 SimLingo / ReCogDrive 完成 <strong class='font-medium text-foreground'>VLM 权重拆分与重组</strong>，使用{' '}
-        <strong class='font-medium text-foreground'>Logit KD + Vision KD</strong> 蒸馏输出分布与视觉特征，并重接 Action Head 联合微调。CE Loss 从{' '}
-        <strong class='font-medium text-foreground'>3.1851 降至 2.0031</strong>，Perplexity 从{' '}
-        <strong class='font-medium text-foreground'>24.17 降至 7.41</strong>。
-      </p>
-      <div class='flex flex-wrap gap-2'>
-        <span class='rounded-md border border-primary/30 bg-primary/10 px-2.5 py-0.5 font-mono text-xs font-medium text-primary'>
-          CE Loss: 3.1851 → 2.0031
-        </span>
-        <span class='rounded-md border border-primary/30 bg-primary/10 px-2.5 py-0.5 font-mono text-xs font-medium text-primary'>
-          Perplexity: 24.17 → 7.41
-        </span>
-      </div>
-    </div>
-  </div>
-
   <h2 id='publications'>论文与专利<a class='anchor' href='#publications'>#</a></h2>
   <PublicationSection
     publications={[
       {
         title:
           'LACK: Adaptive k-means Clustering with Learning-augmented Policy for Approximate K Nearest Neighbor Search',
-        authors: [
-          { name: 'Zhihao Chen' },
-          { name: 'Junnuo Lin', isMe: true },
-          { name: 'Lingli Li', homepage: 'https://jsj.hlju.edu.cn/info/1100/2128.htm' },
-          { name: 'Yongnan Liu' }
-        ],
+        authors: [],
         venue: 'Information Sciences, Volume 735, Article 123077',
         year: '2026',
         type: 'journal',

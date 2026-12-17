@@ -55,11 +55,8 @@ const stackGroups = [
     </Spoiler>
   </p>
   <p>
-    Hi, I am <strong>{config.author}</strong>, an undergraduate student in{' '}
-    <strong>Computer Science and Technology at Heilongjiang University</strong> and an incoming
-    graduate student at the{' '}
-    <strong>Institute of Computing Technology, Chinese Academy of Sciences (ICT, CAS)</strong>. My
-    work focuses on <strong>embodied intelligence</strong> — specifically{' '}
+    Hi, I’m <strong>{config.author}</strong>. My work focuses on{' '}
+    <strong>embodied intelligence</strong>, especially{' '}
     <strong>vision-language-action (VLA)</strong> models,{' '}
     <strong>world action models (WAM)</strong>, and real-time deployment across heterogeneous
     computing platforms.
@@ -81,12 +78,10 @@ const stackGroups = [
     </p>
   </blockquote>
   <p>
-    Embodied AI systems span high-level multimodal reasoning, latent-space dynamics prediction, and
-    high-frequency rigid-body actuation. Whether decoupling VLM weights for cross-modal distillation
-    at UESTC Shenzhen, closing ROS2 + PyBullet manipulation data loops at NUDT, or profiling
-    numerical deviation and real-time deadlines from cloud A100 GPUs down to RISC-V control boards
-    in <code>EmbodiedChipBench</code>, I ground every architectural decision in reproducible
-    telemetry and closed-loop verification.
+    When a control algorithm moves from a GPU to a robot’s controller, how much do its outputs
+    change? Can it still meet each deadline? In <code>EmbodiedChipBench</code>, I compare numerical
+    error and latency on the A100, Jetson Orin, and a RISC-V board using the same inputs, then test
+    how those differences affect control in a closed loop.
   </p>
 
   <h2 id='tools'>Tools & Tech Stack<a class='anchor' href='#tools'>#</a></h2>

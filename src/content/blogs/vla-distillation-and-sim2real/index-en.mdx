@@ -16,7 +16,7 @@ heroImage:
   color: '#517E94'
 ---
 
-These notes gather work from two research internships: at UESTC Shenzhen (2025.10–2026.04, mentored by Xiangkun He) and at the National University of Defense Technology (2026.06–2026.07, mentored by Chenyang Zhu). The first focused on cross-modal knowledge transfer, VLM weight decoupling, and efficient compression for multimodal VLA agents; the second built ROS2 real-robot control, PyBullet grasping environments, and real/sim interaction data collection for a wheeled robot. Both point to the same goal: making vision-language-to-action models observable and verifiable in a closed loop with the physical world.
+After compression, can a robot still use camera images and language instructions to grasp an object? These notes cover how to separate and distill the vision and language modules of a VLA model, then compare real and simulated robot actions using ROS2 and PyBullet.
 
 ## 1. Background: why VLA models need compression
 
@@ -92,7 +92,7 @@ Perplexity dropping from 24.17 to 7.41 indicates much lower uncertainty in next-
 
 ## 5. From real robot to simulation: ROS2 and PyBullet data loops
 
-Compressed models ultimately act in the physical world. During the NUDT internship, I built an observable real-to-sim data pipeline around a wheeled robot:
+To compare real and simulated motion, I logged the wheeled robot’s state and aligned observations, actions, and outcomes across both environments.
 
 - **Real robot**: ROS2 chassis motion control, sensor access, and real-robot debugging, logging key states such as velocity, pose, and sensor telemetry;
 - **Simulation**: a PyBullet grasping environment with reproducible object poses, grasps, and failure samples;
@@ -102,7 +102,7 @@ The point is not merely collecting more data, but aligning observations, actions
 
 ## 6. Reflection and next steps
 
-Looking back, the two internships form a clear technical route:
+Three questions guide how I approach model compression and deployment.
 
 1. **Compression**: VLM weight decoupling plus Logit KD + Vision KD preserves multimodal capability while reducing model capacity and inference cost;
 2. **Closed loop**: ROS2 and PyBullet build a real/sim interaction data pipeline so that model iteration rests on reproducible experiment records;
