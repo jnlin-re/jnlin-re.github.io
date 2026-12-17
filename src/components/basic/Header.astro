@@ -1,5 +1,7 @@
 ---
 import config from '@/site-config'
+import { Image } from 'astro:assets'
+import norin from '@/assets/norin.png'
 import { Icon } from '@/components/user'
 import LanguageSwitch from '@/components/user/LanguageSwitch.astro'
 import { getRelativeLocaleUrl } from 'astro:i18n'
@@ -44,11 +46,14 @@ function getLocalizedUrl(locale: string | undefined, path: string) {
     >
     </div> -->
   <a
-    class='z-30 text-xl font-semibold group-[.not-top]:ms-2 sm:group-[.not-top]:ms-3'
+    class='z-30 flex shrink-0 items-center gap-2 text-xl font-semibold tracking-tight group-[.not-top]:ms-2 sm:group-[.not-top]:ms-3'
     style='transition:margin-inline 0.3s'
     href={getLocalizedUrl(Astro.currentLocale, '/')}
-    aria-label='Brand'>{config.title}</a
+    aria-label={config.title}
   >
+    <Image src={norin} alt='' width={96} height={96} class='size-8 rounded-[9px]' loading='eager' />
+    {config.author}
+  </a>
 
   <div class='flex items-center gap-x-2'>
     {/* Menu links */}

@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets'
 import { Button, Card, Icon, Label, SimpleIcon } from '@/components/user'
 import BlogStats from '@/components/home/BlogStats.astro'
+import NorinMotto from '@/components/home/NorinMotto.astro'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import Section from '@/components/home/Section.astro'
 import avatar from '@/assets/avatar.png'
@@ -45,21 +46,19 @@ const newsItems = [
 
 <PageLayout meta={{ title: 'Home' }} highlightColor='#659EB966'>
   <main class='flex w-full flex-col items-center'>
-    <section class='animate mb-10 flex flex-col items-center gap-y-7' id='content-header'>
-      <div class='flex flex-col items-center gap-6 sm:flex-row sm:items-center sm:gap-x-7'>
+    <section class='animate mb-12 flex flex-col items-center gap-y-7 pt-1' id='content-header'>
+      <div class='flex flex-col items-center gap-6 sm:flex-row sm:items-center sm:gap-x-8'>
         <Image
           src={avatar}
-          alt='Portrait of Junnuo Lin'
+          alt='Portrait of Norin'
           class='h-36 w-36 shrink-0 rounded-xl border border-border bg-card object-cover p-1 shadow-sm'
           loading='eager'
         />
-        <div class='flex flex-col items-center gap-y-3 text-center sm:items-start sm:text-left'>
-          <div class='flex flex-col gap-y-1'>
-            <div class='flex flex-wrap items-baseline justify-center gap-x-3 gap-y-1 sm:justify-start'>
-              <h1 class='text-3xl font-bold tracking-tight text-foreground'>Junnuo Lin</h1>
-              <span class='text-lg font-normal text-muted-foreground'>林君诺</span>
-            </div>
-            <p class='text-sm text-muted-foreground'>
+        <div class='flex flex-col items-center gap-y-3.5 text-center sm:items-start sm:text-left'>
+          <div class='flex flex-col items-center gap-y-1.5 sm:items-start'>
+            <h1 class='text-3xl font-bold tracking-tight text-foreground'>{config.author}</h1>
+            <NorinMotto variant='hero' />
+            <p class='pt-0.5 text-sm text-muted-foreground'>
               Heilongjiang Univ. · CS → Incoming Graduate Student @ ICT, CAS
             </p>
           </div>

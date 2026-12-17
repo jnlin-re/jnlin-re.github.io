@@ -35,7 +35,7 @@ Creative Commons Attribution 4.0 International License (CC BY 4.0)
 
 <p>Example attribution (for content reuse):</p>
 <blockquote>
-  Originally published on <a href="https://jnlin-re.github.io" target="_blank">jnlin-re.github.io</a> by Junnuo Lin, licensed under 
+  Originally published on <a href="https://jnlin-re.github.io" target="_blank">jnlin-re.github.io</a> by Norin, licensed under
   <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.
 </blockquote>
 

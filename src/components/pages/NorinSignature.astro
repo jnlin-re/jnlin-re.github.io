@@ -1,0 +1,88 @@
+---
+const replay = Astro.currentLocale === 'en' ? 'Replay Norin’s signature' : '重播 Norin 的手写签名'
+---
+
+<button type='button' class='norin-signature' aria-label={replay} title={replay} disabled>
+  <svg viewBox='0 0 236 90' fill='none' stroke='currentColor' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>
+    <path pathLength='1' stroke-width='3.6' d='M12 41C-2 34 29 10 50 12C60 13 32 61 17 74C20 64 41 28 51 14C53 29 49 60 62 67C65 46 95 4 112 6C119 8 101 25 86 34' />
+    <path pathLength='1' stroke-width='4' d='M102 39C98 29 78 50 83 59C89 69 108 45 103 38C97 29 91 60 124 34C121 40 113 55 112 59C119 45 135 25 134 35C131 51 143 40 153 32C132 67 154 54 174 31L162 54C184 26 197 21 188 37C169 70 206 43 226 29' />
+    <path pathLength='1' stroke-width='2.5' stroke='var(--trail)' d='M45 84C89 69 175 57 215 60C222 61 207 66 189 69' />
+    <path fill='var(--trail)' stroke='none' d='M160 10Q161 19 169 19Q161 20 160 28Q159 20 151 19Q159 18 160 10Z' />
+  </svg>
+</button>
+
+<style>
+  .norin-signature {
+    --trail: #248b90;
+    width: 8.5rem;
+    color: #203f59;
+    border-radius: 0.5rem;
+  }
+
+  :global(.dark) .norin-signature {
+    --trail: #76e2da;
+    color: #d0e6f6;
+  }
+
+  .norin-signature:disabled {
+    cursor: default;
+  }
+
+  @media screen and (prefers-reduced-motion: no-preference) {
+    .waiting svg {
+      visibility: hidden;
+    }
+
+    .writing path {
+      stroke-dasharray: 1;
+      animation: write 750ms ease-in-out both;
+    }
+
+    .writing path:nth-child(2) {
+      animation-delay: 690ms;
+      animation-duration: 930ms;
+    }
+
+    .writing path:nth-child(3) {
+      animation-delay: 1600ms;
+      animation-duration: 410ms;
+    }
+
+    .writing path:last-child {
+      animation: star 360ms 1920ms both;
+      transform-box: fill-box;
+      transform-origin: center;
+    }
+  }
+
+  @keyframes write {
+    from { stroke-dashoffset: 1; }
+    to { stroke-dashoffset: 0; }
+  }
+
+  @keyframes star {
+    from { transform: scale(0); }
+    65% { transform: scale(1.25); }
+    to { transform: scale(1); }
+  }
+</style>
+
+<script>
+  const signature = document.querySelector<HTMLButtonElement>('.norin-signature')
+  if (signature && matchMedia('(prefers-reduced-motion: no-preference)').matches) {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) return
+      observer.disconnect()
+      signature.classList.replace('waiting', 'writing')
+      signature.disabled = false
+    }, { threshold: 0.6 })
+    signature.classList.add('waiting')
+    observer.observe(signature)
+    signature.addEventListener('click', () => {
+      for (const animation of signature.getAnimations({ subtree: true })) {
+        animation.currentTime = 0
+        animation.play()
+      }
+    })
+  }
+</script>

@@ -1,8 +1,8 @@
-# [Junnuo's Blog](https://jnlin-re.github.io/)
+# [Norin's Blog](https://jnlin-re.github.io/)
 
-林君诺的学术主页与技术博客，记录具身智能、VLA 与世界动作模型（WAM）的研究。
+Norin 的学术主页与技术博客，记录具身智能、VLA 与世界动作模型（WAM）的研究。
 
-Junnuo Lin’s academic homepage and research notes on embodied AI, VLA and World Action Models.
+Norin’s academic homepage and research notes on embodied AI, VLA and World Action Models.
 
 ## 架构 · Architecture
 
