@@ -11,7 +11,7 @@ export const theme: ThemeUserConfig = {
   description: 'Norin 的个人主页与技术博客 · 具身智能、VLA 与 World Action Models (WAM)',
   description_en: 'Norin — Embodied AI, Vision-Language-Action (VLA), and World Action Models (WAM)',
   /** The default favicon for your site which should be a path to an image in the `public/` directory. */
-  favicon: '/favicon/favicon.ico?v=norin',
+  favicon: '/favicon/favicon.ico?v=shanshui',
   /** Specify the default language for this site. */
   locale: {
     lang: 'zh-CN',
@@ -26,7 +26,7 @@ export const theme: ThemeUserConfig = {
   },
   /** Set a logo image to show in the homepage. */
   logo: {
-    src: 'src/assets/norin.png',
+    src: 'src/assets/norin.svg',
     alt: 'Norin'
   },
 

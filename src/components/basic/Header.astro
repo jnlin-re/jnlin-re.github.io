@@ -1,7 +1,6 @@
 ---
 import config from '@/site-config'
-import { Image } from 'astro:assets'
-import norin from '@/assets/norin.png'
+import norin from '@/assets/norin.svg?url'
 import { Icon } from '@/components/user'
 import LanguageSwitch from '@/components/user/LanguageSwitch.astro'
 import { getRelativeLocaleUrl } from 'astro:i18n'
@@ -51,7 +50,7 @@ function getLocalizedUrl(locale: string | undefined, path: string) {
     href={getLocalizedUrl(Astro.currentLocale, '/')}
     aria-label={config.title}
   >
-    <Image src={norin} alt='' width={96} height={96} class='size-8 rounded-[9px]' loading='eager' />
+    <img src={norin} alt='' width={36} height={36} class='size-9 shrink-0' loading='eager' />
     {config.author}
   </a>
 

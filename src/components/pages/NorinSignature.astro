@@ -7,21 +7,22 @@ const replay = Astro.currentLocale === 'en' ? 'Replay Norinâ€™s signature' : 'é‡
     <path pathLength='1' stroke-width='3.6' d='M12 41C-2 34 29 10 50 12C60 13 32 61 17 74C20 64 41 28 51 14C53 29 49 60 62 67C65 46 95 4 112 6C119 8 101 25 86 34' />
     <path pathLength='1' stroke-width='4' d='M102 39C98 29 78 50 83 59C89 69 108 45 103 38C97 29 91 60 124 34C121 40 113 55 112 59C119 45 135 25 134 35C131 51 143 40 153 32C132 67 154 54 174 31L162 54C184 26 197 21 188 37C169 70 206 43 226 29' />
     <path pathLength='1' stroke-width='2.5' stroke='var(--trail)' d='M45 84C89 69 175 57 215 60C222 61 207 66 189 69' />
-    <path fill='var(--trail)' stroke='none' d='M160 10Q161 19 169 19Q161 20 160 28Q159 20 151 19Q159 18 160 10Z' />
+    <path fill='#cba677' stroke='none' d='M160 10Q161 19 169 19Q161 20 160 28Q159 20 151 19Q159 18 160 10Z' />
   </svg>
 </button>
 
 <style>
   .norin-signature {
-    --trail: #248b90;
-    width: 8.5rem;
-    color: #203f59;
+    --trail: #4b857e;
+    display: block;
+    width: 8rem;
+    color: #4a6272;
     border-radius: 0.5rem;
   }
 
   :global(.dark) .norin-signature {
-    --trail: #76e2da;
-    color: #d0e6f6;
+    --trail: #85b8b0;
+    color: #b6c7d4;
   }
 
   .norin-signature:disabled {
