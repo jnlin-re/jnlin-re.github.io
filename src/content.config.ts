@@ -30,6 +30,13 @@ const blogSchema = ({ image }: { image: () => any }) =>
       .optional(),
     tags: z.array(z.string()).default([]).transform(removeDupsAndLowerCase),
     category: z.string().optional(),
+    book: z.object({
+      author: z.string(),
+      genre: z.string(),
+      url: z.string().url(),
+      banner: image(),
+      bannerAlt: z.string()
+    }).optional(),
     language: z.string().optional(),
     draft: z.boolean().default(false),
     // Integrations

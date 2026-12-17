@@ -2,7 +2,8 @@
 import { render, type CollectionEntry } from 'astro:content'
 
 import { getBlogCollection, sortMDByDate } from '@/server'
-import PostLayout from '@/layouts/BlogPost.astro'
+import BlogPost from '@/layouts/BlogPost.astro'
+import NovelReader from '@/layouts/NovelReader.astro'
 
 export const prerender = true
 
@@ -20,6 +21,7 @@ type Props = {
 }
 
 const { post, posts } = Astro.props
+const PostLayout = post.data.book ? NovelReader : BlogPost
 const { Content, headings, remarkPluginFrontmatter } = await render(post)
 ---
 

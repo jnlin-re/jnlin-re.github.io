@@ -1,0 +1,311 @@
+---
+import type { MarkdownHeading } from 'astro'
+import { Image } from 'astro:assets'
+import { BackToTop } from '@/components/pages'
+import BaseLayout from '@/layouts/BaseLayout.astro'
+import type { BlogPostEntry } from '@/utils/server'
+
+interface Props {
+  post: BlogPostEntry
+  posts: BlogPostEntry[]
+  headings: MarkdownHeading[]
+  remarkPluginFrontmatter: Record<string, unknown>
+}
+
+const { post, posts, headings } = Astro.props
+const { title, book, heroImage, description, publishDate } = post.data
+if (!book || !heroImage) throw new Error(`Book and cover required for ${post.id}`)
+
+const isEn = Astro.currentLocale === 'en'
+const shelf = isEn ? '/en/blog/novels' : '/blog/novels'
+const otherBook = posts.find(({ id, data }) => id !== post.id && data.book)
+const sections = headings.filter(h => h.depth === 2)
+const count = post.body?.match(/^> [^*]/gm)?.length ?? 0
+const meta = { title, description, articleDate: publishDate.toISOString(), ogImage: book.banner.src }
+---
+
+<BaseLayout {meta}>
+  <main class='reader' style={`--ink: ${heroImage.color}`}>
+    <header id='content-header'>
+      <div class='book-links'>
+        <a href={shelf}>← {isEn ? 'Bookshelf' : '小说书架'}</a>
+        <a href={book.url} rel='noopener noreferrer' target='_blank'>
+          {isEn ? 'Read on Qidian' : '在起点读原著'} ↗
+        </a>
+      </div>
+      <Image
+        src={book.banner}
+        alt={book.bannerAlt}
+        widths={[780, 1200, 1680, 2080]}
+        sizes='(max-width: 720px) 150vw, (max-width: 1120px) 95vw, 1040px'
+        loading='eager'
+        fetchpriority='high'
+        class='landscape'
+      />
+      <div class='book-heading'>
+        <a href={heroImage.src.src} class='cover' aria-label={isEn ? 'Open full cover' : '查看完整封面'}>
+          <Image src={heroImage.src} alt={heroImage.alt || title} width={300} loading='eager' />
+        </a>
+        <div>
+          <h1 lang='zh'>{title}</h1>
+          <p lang='zh'>{book.author} · {book.genre}</p>
+        </div>
+        {count > 0 && (
+          <button type='button' id='pick-passage' hidden>
+            {isEn ? 'Random passage' : '随手翻一句'} ↝
+          </button>
+        )}
+      </div>
+    </header>
+
+    <div class:list={['pages', { 'with-index': sections.length > 1 }]}>
+      {sections.length > 1 && (
+        <nav aria-label={isEn ? 'Contents' : '摘录目录'}>
+          <p>{isEn ? `${count} passages` : `摘录 · ${count} 则`}</p>
+          <ol lang='zh'>
+            {sections.map(({ slug, text }, index) => (
+              <li>
+                <a href={`#${slug}`}>
+                  <span aria-hidden='true'>{String(index + 1).padStart(2, '0')}</span>
+                  {text}
+                </a>
+              </li>
+            ))}
+          </ol>
+        </nav>
+      )}
+      <article id='content' lang='zh'>
+        {!count && <p class='caption' lang={isEn ? 'en' : 'zh'}>{isEn ? 'Cover notes' : '封面小记'}</p>}
+        <slot />
+      </article>
+    </div>
+
+    {count > 0 && (
+      <p class='credits'>
+        {isEn
+          ? `Passages from 《${title}》 by ${book.author}. Margin notes by Norin.`
+          : `摘自${book.author}《${title}》 · 页边记 / Norin`}
+      </p>
+    )}
+    <div class='book-links'>
+      <a href={shelf}>← {isEn ? 'Bookshelf' : '小说书架'}</a>
+      {otherBook && (
+        <a href={`${isEn ? '/en' : ''}/blog/${otherBook.id}`} lang='zh'>
+          《{otherBook.data.title}》 →
+        </a>
+      )}
+    </div>
+  </main>
+  {count > 0 && <BackToTop header='content-header' content='content' />}
+</BaseLayout>
+
+<script>
+  const pick = document.querySelector<HTMLButtonElement>('#pick-passage')
+  if (pick) {
+    const passages = document.querySelectorAll<HTMLElement>('#content blockquote')
+    pick.hidden = false
+    pick.addEventListener('click', () => {
+      const passage = passages[Math.floor(Math.random() * passages.length)]
+      passage.tabIndex = -1
+      passage.focus({ preventScroll: true })
+      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      passage.scrollIntoView({ block: 'center', behavior: reducedMotion ? 'instant' : 'smooth' })
+    })
+  }
+</script>
+
+<style>
+  .reader {
+    --accent: var(--ink);
+    --serif: 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
+    --quiet: hsl(var(--muted-foreground));
+    --rule: 1px solid hsl(var(--border));
+  }
+
+  :global(.dark) .reader {
+    --accent: color-mix(in srgb, var(--ink) 50%, white);
+  }
+
+  .book-links, .book-heading {
+    display: flex;
+    align-items: center;
+    gap: 1.5rem;
+    color: var(--quiet);
+    font-size: 0.9rem;
+  }
+
+  .book-links {
+    justify-content: space-between;
+    padding-block: 1rem;
+  }
+
+  .reader > .book-links { border-top: var(--rule); }
+  .reader a:hover, .reader a:focus-visible { color: var(--accent); }
+
+  .landscape {
+    display: block;
+    width: 100%;
+    height: auto;
+    object-fit: cover;
+    object-position: 78% center;
+    border-radius: 0.9rem;
+  }
+
+  .book-heading {
+    margin: 0 clamp(0.5rem, 4vw, 3.25rem);
+    padding-top: 1.25rem;
+  }
+
+  .cover {
+    width: clamp(5.75rem, 12vw, 8.25rem);
+    margin-top: -5.25rem;
+    flex-shrink: 0;
+    filter: drop-shadow(1px 6px 8px #2518072b);
+  }
+
+  .cover img {
+    height: auto;
+    width: 100%;
+    border: 3px solid hsl(var(--background));
+    border-radius: 0.35rem;
+  }
+
+  .book-heading h1 {
+    font: 600 clamp(1.65rem, 4vw, 2.4rem)/1.35 var(--serif);
+    color: hsl(var(--foreground));
+    letter-spacing: 0.1em;
+    margin-bottom: 0.5rem;
+  }
+
+  .book-heading button {
+    margin-left: auto;
+    padding: 0.55rem 1rem;
+    border: 1px solid color-mix(in srgb, var(--accent) 36%, transparent);
+    border-radius: 100px;
+    color: var(--accent);
+  }
+
+  button:hover, button:focus-visible {
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+  }
+
+  .pages {
+    max-width: 39rem;
+    margin: clamp(2rem, 5vw, 4rem) auto;
+  }
+
+  .with-index {
+    display: grid;
+    align-items: start;
+    gap: clamp(2rem, 6vw, 5rem);
+    grid-template-columns: 12rem minmax(0, 1fr);
+    max-width: 57rem;
+  }
+
+  nav {
+    position: sticky;
+    top: 6.5rem;
+    padding-left: 1rem;
+    border-left: var(--rule);
+    font-size: 0.9rem;
+    color: var(--quiet);
+  }
+
+  nav p, .caption {
+    color: var(--accent);
+    font-size: 0.85rem;
+    letter-spacing: 0.08em;
+    margin: 0.3rem 0 0.8rem;
+  }
+
+  nav a { display: inline-block; padding: 0.5rem 0; }
+  nav span { font: 0.76rem Georgia, serif; color: var(--accent); margin-right: 0.65rem; }
+
+  article {
+    font: 1.125rem/2 var(--serif);
+    letter-spacing: 0.025em;
+    line-break: strict;
+    counter-reset: passage;
+  }
+
+  article :global(h2) {
+    font-size: 1.45rem;
+    line-height: 1.65;
+    font-weight: 600;
+    letter-spacing: 0.05em;
+    margin-bottom: 1rem;
+    scroll-margin-top: 6.5rem;
+    text-wrap: balance;
+  }
+
+  article :global(h2:not(:first-of-type)) { margin-top: 3.4rem; }
+  article :global(h2:target) { color: var(--accent); }
+  article :global(.anchor) { margin-left: 0.6em; font: 1rem Georgia, serif; opacity: 0.35; }
+  article :global(.anchor:hover) { opacity: 1; }
+  article > :global(p) { margin-bottom: 1rem; text-wrap: pretty; }
+
+  article :global(blockquote) {
+    counter-increment: passage;
+    position: relative;
+    padding: 1.5rem 0 1.5rem 2.7rem;
+    border-top: var(--rule);
+    scroll-margin-top: 6rem;
+  }
+
+  article :global(blockquote::before) {
+    content: counter(passage, decimal-leading-zero);
+    position: absolute;
+    left: 0;
+    color: var(--accent);
+    font: italic 0.95rem/2.25rem Georgia, serif;
+  }
+
+  article :global(blockquote:focus) {
+    outline: none;
+    background: color-mix(in srgb, var(--accent) 7%, transparent);
+    box-shadow: 0 0 0 0.5rem color-mix(in srgb, var(--accent) 7%, transparent);
+  }
+
+  article :global(blockquote em), article :global(blockquote + p), .credits {
+    color: var(--quiet);
+    font: 0.86rem/1.85 system-ui, sans-serif;
+    letter-spacing: 0.02em;
+  }
+
+  article :global(blockquote em) { display: block; margin-top: 0.55rem; }
+
+  article :global(blockquote + p) {
+    margin: -0.45rem 0 1.5rem 2.7rem;
+    padding-left: 0.9rem;
+    border-left: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+  }
+
+  article :global(strong) { color: var(--accent); font-weight: 500; }
+  .credits { text-align: center; margin: 0 0 2rem; }
+
+  @media (max-width: 48rem) {
+    .landscape { aspect-ratio: 2 / 1; }
+    .with-index { grid-template-columns: minmax(0, 1fr); max-width: 39rem; }
+    nav { position: static; padding-left: 0; border: none; }
+    nav ol { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.6rem; }
+    nav a { font-size: 0.84rem; }
+    nav span { margin-right: 0.38rem; }
+    article { font-size: 1.055rem; }
+    article :global(blockquote) { padding-left: 2rem; }
+    article :global(blockquote + p) { margin-left: 2rem; }
+  }
+
+  @media (max-width: 36rem) {
+    .book-heading {
+      display: grid;
+      grid-template-columns: auto minmax(0, 1fr);
+      gap: 0.5rem 1rem;
+      font-size: 0.83rem;
+      padding-top: 0.9rem;
+    }
+    .cover { grid-row: 1 / span 2; margin-top: -3rem; }
+    .book-heading h1 { margin-bottom: 0.2rem; }
+    .book-heading button { grid-column: 2; margin: 0; justify-self: start; padding: 0.4rem 0.8rem; }
+    nav ol { grid-template-columns: repeat(auto-fit, minmax(min(9.6rem, 100%), 1fr)); }
+  }
+</style>

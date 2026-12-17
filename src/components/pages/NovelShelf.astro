@@ -1,0 +1,147 @@
+---
+import { Image } from 'astro:assets'
+import type { BlogPostEntry } from '@/utils/server'
+
+interface Props {
+  posts: BlogPostEntry[]
+}
+
+const { posts } = Astro.props
+const isEn = Astro.currentLocale === 'en'
+const blog = isEn ? '/en/blog' : '/blog'
+---
+
+<ul class='novel-grid'>
+  {
+    posts.map(({ id, data, body }) => {
+      const { book, heroImage, title, description } = data
+      const hasPassages = /^> /m.test(body ?? '')
+      return (
+        <li style={`--ink: ${heroImage?.color ?? 'currentColor'}`}>
+          <a href={`${blog}/${id}`} class='novel-card' data-astro-prefetch>
+            <div class='novel-book'>
+              {heroImage && (
+                <Image
+                  src={heroImage.src}
+                  alt={heroImage.alt || title}
+                  widths={[240, 360, 480]}
+                  sizes='(max-width: 36rem) 104px, (max-width: 58rem) 136px, 152px'
+                  loading='eager'
+                />
+              )}
+            </div>
+            <div class='novel-body' lang={data.language}>
+              <h2>{title}</h2>
+              {book && <p class='novel-meta'>{book.author} · {book.genre}</p>}
+              <p class='novel-blurb'>{description}</p>
+              <span class='novel-cta' lang={isEn ? 'en' : 'zh'}>
+                {hasPassages ? (isEn ? 'Read passages' : '翻阅摘录') : (isEn ? 'View book' : `走进${title}`)}
+                <span aria-hidden='true'>→</span>
+              </span>
+            </div>
+          </a>
+        </li>
+      )
+    })
+  }
+</ul>
+
+<style>
+  .novel-grid {
+    display: grid;
+    gap: 1.5rem;
+    margin: 0.75rem 0 2.5rem;
+  }
+
+  .novel-card {
+    --accent: var(--ink);
+    display: grid;
+    grid-template-columns: clamp(5rem, 27vw, 8.5rem) minmax(0, 1fr);
+    gap: clamp(1rem, 4vw, 1.6rem);
+    height: 100%;
+    padding: clamp(0.875rem, 4vw, 1.625rem);
+    border: 1px solid hsl(var(--border));
+    border-radius: 1rem;
+    background: radial-gradient(ellipse at top left, color-mix(in srgb, var(--accent) 6%, transparent), transparent 70%),
+      hsl(var(--card));
+    color: hsl(var(--foreground));
+  }
+
+  :global(.dark) .novel-card {
+    --accent: color-mix(in srgb, var(--ink) 50%, white);
+  }
+
+  .novel-card:is(:hover, :focus-visible) {
+    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
+    outline-color: var(--accent);
+  }
+
+  .novel-book {
+    position: relative;
+    align-self: center;
+    border-radius: 2px 6px 6px 2px;
+    box-shadow: 4px 1px 0 -1px #e7dfd1, 5px 1px 0 -1px #27232030, 2px 9px 18px -7px #23130d4d;
+  }
+
+  .novel-book img {
+    width: 100%;
+    height: auto;
+    border-radius: inherit;
+  }
+
+  .novel-book::after {
+    content: '';
+    position: absolute;
+    inset: 0;
+    border-radius: inherit;
+    background: linear-gradient(to right, #0003, #fff3 2px, #0002 5px, #fff1 7px, transparent 12px);
+    box-shadow: inset 0 0 0 1px #0001;
+  }
+
+  .novel-body {
+    display: flex;
+    flex-direction: column;
+    padding-block: 0.25rem;
+  }
+
+  h2 {
+    font: 600 clamp(1.2rem, 3vw, 1.6rem)/1.35 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
+    letter-spacing: 0.07em;
+  }
+
+  .novel-meta, .novel-blurb {
+    color: hsl(var(--muted-foreground));
+    font-size: 0.85rem;
+    line-height: 1.75;
+    margin-top: 0.375rem;
+  }
+
+  .novel-meta::after {
+    content: '';
+    display: block;
+    width: 1.6rem;
+    border-bottom: 1.5px solid var(--accent);
+    margin: 0.8rem 0 0.4rem;
+  }
+
+  .novel-cta {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: auto;
+    padding-top: 1rem;
+    font-size: 0.875rem;
+    color: var(--accent);
+  }
+
+  @media (min-width: 58rem) {
+    .novel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+    .novel-card { grid-template-columns: 9.5rem minmax(0, 1fr); }
+  }
+
+  @media (prefers-reduced-motion: no-preference) {
+    .novel-book, .novel-cta span { transition: transform 240ms ease; }
+    .novel-card:is(:hover, :focus-visible) .novel-book { transform: translateY(-3px); }
+    .novel-card:is(:hover, :focus-visible) .novel-cta span { transform: translateX(3px); }
+  }
+</style>

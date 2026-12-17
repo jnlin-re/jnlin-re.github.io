@@ -15,11 +15,12 @@ const categoryMap: Record<string, string> = {
   'tech': 'Technical',
   'daily': 'Daily Life',
   'research': 'Research',
+  'novels': Astro.currentLocale === 'en' ? 'Novels' : '小说',
   'journal': 'Month Journal'
 }
 
 // Define custom order (Research first)
-const categoryOrder = ['research', 'tech', 'daily', 'journal']
+const categoryOrder = ['research', 'tech', 'novels', 'daily', 'journal']
 
 // Filter and map categories with custom order
 const categories = categoryOrder
@@ -309,7 +310,8 @@ function getLocalizedUrl(locale: string | undefined, path: string) {
     overflow-y: auto;
   }
   
-  .menu-item-with-dropdown:hover .dropdown-menu {
+  .menu-item-with-dropdown:hover .dropdown-menu,
+  .menu-item-with-dropdown:focus-within .dropdown-menu {
     opacity: 1 !important;
     visibility: visible !important;
     transform: translateY(0) !important;

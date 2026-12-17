@@ -3,6 +3,7 @@ import type { GetStaticPaths, Page } from 'astro'
 import type { CollectionEntry } from 'astro:content'
 
 import { Paginator, PostPreview, CollectionPreview } from '@/components/pages'
+import NovelShelf from '@/components/pages/NovelShelf.astro'
 import { getBlogCollection, getUniqueCategories, getCollectionsByCategory, getUniqueTags, sortMDByDate, getPostCollections } from '@/server'
 import { Button, Icon } from '@/components/user'
 import PageLayout from '@/layouts/BaseLayout.astro'
@@ -15,10 +16,11 @@ export const getStaticPaths = (async ({ paginate }) => {
     'tech': 'Technical',
     'daily': 'Daily Life',
     'research': 'Research',
+    'novels': '小说',
     'journal': 'Month Journal'
   }
   
-  const categoryOrder = ['research', 'tech', 'daily', 'journal']
+  const categoryOrder = ['research', 'tech', 'novels', 'daily', 'journal']
   
   const allCollections = await getBlogCollection()
   const allUniqueCategories = getUniqueCategories(allCollections)
@@ -60,7 +62,9 @@ const categoryDisplayName = categoryMapProp[category] || category
 const postCollections = await getPostCollections()
 
 const meta = {
-  description: `Posts in category: ${categoryDisplayName}`,
+  description: category === 'novels'
+    ? 'Norin 的书架，收着《赤心巡天》《青山》和翻书时记下的句子。'
+    : `Posts in category: ${categoryDisplayName}`,
   title: `${categoryDisplayName} - Blog`
 }
 ---
@@ -93,6 +97,11 @@ const meta = {
     {
       page.data.length === 0 ? (
         <p>No posts yet.</p>
+      ) : category === 'novels' ? (
+        <section id='content' class='animate' aria-label='书架'>
+          <NovelShelf posts={page.data} />
+          <Paginator currentPage={page.currentPage} lastPage={page.lastPage} url={page.url} />
+        </section>
       ) : (
         <div class='grid gap-y-16 sm:grid-cols-[3fr_1fr] sm:gap-x-8'>
           <section aria-label='Blog posts list' class='animate' id='content'>
