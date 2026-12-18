@@ -3,7 +3,7 @@ import type { MarkdownHeading } from 'astro'
 import { Image } from 'astro:assets'
 import { BackToTop } from '@/components/pages'
 import BaseLayout from '@/layouts/BaseLayout.astro'
-import type { BlogPostEntry } from '@/utils/server'
+import { countPassages, getNovels, type BlogPostEntry } from '@/utils/server'
 
 interface Props {
   post: BlogPostEntry
@@ -18,9 +18,12 @@ if (!book || !heroImage) throw new Error(`Book and cover required for ${post.id}
 
 const isEn = Astro.currentLocale === 'en'
 const shelf = isEn ? '/en/blog/novels' : '/blog/novels'
-const otherBook = posts.find(({ id, data }) => id !== post.id && data.book)
+const novels = getNovels(posts)
+const index = novels.findIndex(({ id }) => id === post.id)
+const nextBook = novels.length > 1 && novels[(index + 1) % novels.length]
 const sections = headings.filter(h => h.depth === 2)
-const count = post.body?.match(/^> [^*]/gm)?.length ?? 0
+const count = countPassages(post)
+const introduction = isEn ? 'Introduction' : '开篇小引'
 const meta = { title, description, articleDate: publishDate.toISOString(), ogImage: book.banner.src }
 ---
 
@@ -29,19 +32,26 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
     <header id='content-header'>
       <div class='book-links'>
         <a href={shelf}>← {isEn ? 'Bookshelf' : '小说书架'}</a>
-        <a href={book.url} rel='noopener noreferrer' target='_blank'>
-          {isEn ? 'Read on Qidian' : '在起点读原著'} ↗
-        </a>
+        <span class='sources'>
+          <a href={book.firstChapter} rel='noopener noreferrer' target='_blank' title='WebNovel'>
+            {isEn ? 'Chapter 1' : '试读首章'} ↗
+          </a>
+          <a href={book.url} rel='noopener noreferrer' target='_blank'>
+            {isEn ? 'Qidian' : '起点原著'} ↗
+          </a>
+        </span>
       </div>
-      <Image
-        src={book.banner}
-        alt={book.bannerAlt}
-        widths={[780, 1200, 1680, 2080]}
-        sizes='(max-width: 720px) 150vw, (max-width: 1120px) 95vw, 1040px'
-        loading='eager'
-        fetchpriority='high'
-        class='landscape'
-      />
+      <a href={book.banner.src} class='illustration' aria-label={isEn ? 'Open full illustration' : '查看完整插画'}>
+        <Image
+          src={book.banner}
+          alt={book.bannerAlt}
+          widths={[780, 1200, 1680, 2080]}
+          sizes='(max-width: 768px) 110vw, (max-width: 1120px) 95vw, 1040px'
+          loading='eager'
+          fetchpriority='high'
+          class='landscape'
+        />
+      </a>
       <div class='book-heading'>
         <a href={heroImage.src.src} class='cover' aria-label={isEn ? 'Open full cover' : '查看完整封面'}>
           <Image src={heroImage.src} alt={heroImage.alt || title} width={300} loading='eager' />
@@ -60,8 +70,8 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
 
     <div class:list={['pages', { 'with-index': sections.length > 1 }]}>
       {sections.length > 1 && (
-        <nav aria-label={isEn ? 'Contents' : '摘录目录'}>
-          <p>{isEn ? `${count} passages` : `摘录 · ${count} 则`}</p>
+        <nav aria-label={isEn ? 'Contents' : '目录'}>
+          <p>{count ? (isEn ? `${count} passages` : `摘录 · ${count} 则`) : introduction}</p>
           <ol lang='zh'>
             {sections.map(({ slug, text }, index) => (
               <li>
@@ -75,7 +85,7 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
         </nav>
       )}
       <article id='content' lang='zh'>
-        {!count && <p class='caption' lang={isEn ? 'en' : 'zh'}>{isEn ? 'Cover notes' : '封面小记'}</p>}
+        {sections.length <= 1 && <p class='caption' lang={isEn ? 'en' : 'zh'}>{introduction}</p>}
         <slot />
       </article>
     </div>
@@ -89,9 +99,9 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
     )}
     <div class='book-links'>
       <a href={shelf}>← {isEn ? 'Bookshelf' : '小说书架'}</a>
-      {otherBook && (
-        <a href={`${isEn ? '/en' : ''}/blog/${otherBook.id}`} lang='zh'>
-          《{otherBook.data.title}》 →
+      {nextBook && (
+        <a href={`${isEn ? '/en' : ''}/blog/${nextBook.id}`} rel='next'>
+          {isEn ? 'Next' : '下一本'}<span lang='zh'>《{nextBook.data.title}》</span> →
         </a>
       )}
     </div>
@@ -137,17 +147,21 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
   .book-links {
     justify-content: space-between;
     padding-block: 1rem;
+    gap: 0.65rem;
   }
+
+  .sources { display: flex; gap: clamp(0.75rem, 3vw, 1.6rem); }
 
   .reader > .book-links { border-top: var(--rule); }
   .reader a:hover, .reader a:focus-visible { color: var(--accent); }
+
+  .illustration, .cover { display: block; cursor: zoom-in; }
 
   .landscape {
     display: block;
     width: 100%;
     height: auto;
     object-fit: cover;
-    object-position: 78% center;
     border-radius: 0.9rem;
   }
 
@@ -239,10 +253,25 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
   }
 
   article :global(h2:not(:first-of-type)) { margin-top: 3.4rem; }
+  article :global(p + h2) { margin-top: 2.6rem; }
   article :global(h2:target) { color: var(--accent); }
   article :global(.anchor) { margin-left: 0.6em; font: 1rem Georgia, serif; opacity: 0.35; }
   article :global(.anchor:hover) { opacity: 1; }
   article > :global(p) { margin-bottom: 1rem; text-wrap: pretty; }
+  article :global(p a) {
+    color: var(--accent);
+    text-decoration: underline;
+    text-underline-offset: 0.25em;
+    text-decoration-color: color-mix(in srgb, currentColor 40%, transparent);
+  }
+  article :global(p a:hover) { text-decoration-color: currentColor; }
+  article :global(ul) {
+    margin: 1.4rem 0;
+    padding-left: 1.2rem;
+    border-left: 2px solid color-mix(in srgb, var(--accent) 45%, transparent);
+    font-size: 0.94em;
+  }
+  article :global(li + li) { margin-top: 0.5rem; }
 
   article :global(blockquote) {
     counter-increment: passage;
@@ -284,7 +313,8 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
   .credits { text-align: center; margin: 0 0 2rem; }
 
   @media (max-width: 48rem) {
-    .landscape { aspect-ratio: 2 / 1; }
+    .landscape { aspect-ratio: 2.7 / 1; }
+    .cover { margin-top: -2.5rem; }
     .with-index { grid-template-columns: minmax(0, 1fr); max-width: 39rem; }
     nav { position: static; padding-left: 0; border: none; }
     nav ol { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.6rem; }
@@ -296,6 +326,7 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
   }
 
   @media (max-width: 36rem) {
+    .book-links { font-size: 0.8rem; }
     .book-heading {
       display: grid;
       grid-template-columns: auto minmax(0, 1fr);
@@ -303,7 +334,7 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
       font-size: 0.83rem;
       padding-top: 0.9rem;
     }
-    .cover { grid-row: 1 / span 2; margin-top: -3rem; }
+    .cover { grid-row: 1 / span 2; margin-top: -1.6rem; }
     .book-heading h1 { margin-bottom: 0.2rem; }
     .book-heading button { grid-column: 2; margin: 0; justify-self: start; padding: 0.4rem 0.8rem; }
     nav ol { grid-template-columns: repeat(auto-fit, minmax(min(9.6rem, 100%), 1fr)); }

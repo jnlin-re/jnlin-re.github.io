@@ -11,12 +11,18 @@ heroImage:
   alt: '《赤心巡天》插画封面，白衣剑客回望红枫掩映的城池'
   color: '#AE4834'
 book:
+  order: 1
   author: 情何以甚
   genre: 仙侠
   url: https://www.qidian.com/book/1016530091/
+  firstChapter: https://www.webnovel.com/book/15040343804551104/40374134179665894
   banner: '../../../assets/novels/return.webp'
   bannerAlt: '暮色里的枫林城，剑客迎着落日走过石桥'
 ---
+
+枫林城外，几个乞丐刚跑出破道观，左光烈就叫住了他们。供桌底下还躺着一个，连跑也跑不动。
+
+左光烈自己也在逃命。他管供桌下的孩子叫他们的「同伴」。从这里读到最后一页，再翻回[最初的枫林城](#最初的枫林城)，这两个字便有了许多张面孔。
 
 ## 草长莺飞的春天
 

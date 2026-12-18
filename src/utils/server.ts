@@ -170,3 +170,13 @@ export function getUniqueCategoriesWithCount(collections: BlogPostEntry[]): [str
 export function getCollectionsByCategory<T extends BlogPostEntry>(collections: T[], category: string): T[] {
   return collections.filter((collection) => collection.data.category === category)
 }
+
+/** Keep the shelf and next-book links in the same order regardless of publication dates. */
+export function getNovels<T extends BlogPostEntry>(posts: T[]) {
+  return getCollectionsByCategory(posts, 'novels')
+    .sort((a, b) => (a.data.book?.order ?? Infinity) - (b.data.book?.order ?? Infinity))
+}
+
+export function countPassages(post: BlogPostEntry) {
+  return post.body?.match(/^> [^*]/gm)?.length ?? 0
+}

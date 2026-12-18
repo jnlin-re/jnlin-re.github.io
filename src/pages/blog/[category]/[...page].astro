@@ -4,7 +4,7 @@ import type { CollectionEntry } from 'astro:content'
 
 import { Paginator, PostPreview, CollectionPreview } from '@/components/pages'
 import NovelShelf from '@/components/pages/NovelShelf.astro'
-import { getBlogCollection, getUniqueCategories, getCollectionsByCategory, getUniqueTags, sortMDByDate, getPostCollections } from '@/server'
+import { getBlogCollection, getUniqueCategories, getCollectionsByCategory, getNovels, getUniqueTags, sortMDByDate, getPostCollections } from '@/server'
 import { Button, Icon } from '@/components/user'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import config from '@/site-config'
@@ -28,7 +28,9 @@ export const getStaticPaths = (async ({ paginate }) => {
   const uniqueCategories = categoryOrder.filter(cat => allUniqueCategories.includes(cat))
   
   return uniqueCategories.flatMap((category, index) => {
-    const collections = sortMDByDate(getCollectionsByCategory(allCollections, category))
+    const collections = category === 'novels'
+      ? getNovels(allCollections)
+      : sortMDByDate(getCollectionsByCategory(allCollections, category))
     const uniqueTags = getUniqueTags(collections)
     const collectionsCount = collections.length
     
@@ -63,7 +65,7 @@ const postCollections = await getPostCollections()
 
 const meta = {
   description: category === 'novels'
-    ? 'Norin 的书架，收着《赤心巡天》《青山》和翻书时记下的句子。'
+    ? 'Norin 的小说书架。翻看手绘风封面，读一篇小引，或重温书里喜欢的句子。'
     : `Posts in category: ${categoryDisplayName}`,
   title: `${categoryDisplayName} - Blog`
 }

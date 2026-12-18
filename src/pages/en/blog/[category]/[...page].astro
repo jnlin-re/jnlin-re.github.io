@@ -4,7 +4,7 @@ import type { CollectionEntry } from 'astro:content'
 
 import { Paginator, PostPreview, CollectionPreview } from '@/components/pages'
 import NovelShelf from '@/components/pages/NovelShelf.astro'
-import { getBlogCollectionEn, getUniqueCategories, getCollectionsByCategory, getUniqueTags, sortMDByDate, getPostCollections } from '@/server'
+import { getBlogCollectionEn, getUniqueCategories, getCollectionsByCategory, getNovels, getUniqueTags, sortMDByDate, getPostCollections } from '@/server'
 import { Button, Icon } from '@/components/user'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import config from '@/site-config'
@@ -28,7 +28,9 @@ export const getStaticPaths = (async ({ paginate }) => {
   const uniqueCategories = categoryOrder.filter(cat => allUniqueCategories.includes(cat))
   
   return uniqueCategories.flatMap((category, index) => {
-    const collections = sortMDByDate(getCollectionsByCategory(allCollections, category))
+    const collections = category === 'novels'
+      ? getNovels(allCollections)
+      : sortMDByDate(getCollectionsByCategory(allCollections, category))
     const uniqueTags = getUniqueTags(collections)
     const collectionsCount = collections.length
     
@@ -63,7 +65,7 @@ const postCollections = await getPostCollections()
 
 const meta = {
   description: category === 'novels'
-    ? 'Norin’s bookshelf · Chinese fiction, favorite passages and reading notes.'
+    ? 'Norin’s illustrated bookshelf of Chinese fiction, introductions, favorite passages and margin notes.'
     : `Posts in category: ${categoryDisplayName}`,
   title: `${categoryDisplayName} - Blog`
 }

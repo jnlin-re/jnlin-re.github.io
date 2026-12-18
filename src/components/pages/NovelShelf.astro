@@ -1,6 +1,6 @@
 ---
 import { Image } from 'astro:assets'
-import type { BlogPostEntry } from '@/utils/server'
+import { countPassages, type BlogPostEntry } from '@/utils/server'
 
 interface Props {
   posts: BlogPostEntry[]
@@ -9,34 +9,45 @@ interface Props {
 const { posts } = Astro.props
 const isEn = Astro.currentLocale === 'en'
 const blog = isEn ? '/en/blog' : '/blog'
+
+const getCta = (count: number) => {
+  if (count > 0) {
+    return isEn
+      ? `Read ${count} ${count === 1 ? 'passage' : 'passages'}`
+      : `翻阅 ${count} 则摘录`
+  }
+  return isEn ? 'Read introduction' : '读小引'
+}
 ---
 
 <ul class='novel-grid'>
   {
-    posts.map(({ id, data, body }) => {
+    posts.map((post) => {
+      const { id, data } = post
       const { book, heroImage, title, description } = data
-      const hasPassages = /^> /m.test(body ?? '')
+      const passageCount = countPassages(post)
+      const contentLang = data.language ?? 'zh'
       return (
-        <li style={`--ink: ${heroImage?.color ?? 'currentColor'}`}>
+        <li style={`--ink: ${heroImage?.color ?? 'hsl(var(--primary))'}`}>
           <a href={`${blog}/${id}`} class='novel-card' data-astro-prefetch>
-            <div class='novel-book'>
+            <div class='novel-book' lang={contentLang}>
               {heroImage && (
                 <Image
                   src={heroImage.src}
                   alt={heroImage.alt || title}
-                  widths={[240, 360, 480]}
-                  sizes='(max-width: 36rem) 104px, (max-width: 58rem) 136px, 152px'
+                  widths={[240, 360, 540]}
+                  sizes='(max-width: 40rem) 46vw, (max-width: 64rem) 30vw, 190px'
                   loading='eager'
                 />
               )}
             </div>
-            <div class='novel-body' lang={data.language}>
+            <div class='novel-body' lang={contentLang}>
               <h2>{title}</h2>
               {book && <p class='novel-meta'>{book.author} · {book.genre}</p>}
               <p class='novel-blurb'>{description}</p>
               <span class='novel-cta' lang={isEn ? 'en' : 'zh'}>
-                {hasPassages ? (isEn ? 'Read passages' : '翻阅摘录') : (isEn ? 'View book' : `走进${title}`)}
-                <span aria-hidden='true'>→</span>
+                <span>{getCta(passageCount)}</span>
+                <span class='novel-arrow' aria-hidden='true'>→</span>
               </span>
             </div>
           </a>
@@ -49,22 +60,21 @@ const blog = isEn ? '/en/blog' : '/blog'
 <style>
   .novel-grid {
     display: grid;
-    gap: 1.5rem;
-    margin: 0.75rem 0 2.5rem;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 2.25rem clamp(1rem, 3vw, 1.5rem);
+    list-style: none;
+    margin: 1rem 0 3rem;
+    padding: 0;
   }
 
   .novel-card {
     --accent: var(--ink);
-    display: grid;
-    grid-template-columns: clamp(5rem, 27vw, 8.5rem) minmax(0, 1fr);
-    gap: clamp(1rem, 4vw, 1.6rem);
+    display: flex;
+    flex-direction: column;
     height: 100%;
-    padding: clamp(0.875rem, 4vw, 1.625rem);
-    border: 1px solid hsl(var(--border));
-    border-radius: 1rem;
-    background: radial-gradient(ellipse at top left, color-mix(in srgb, var(--accent) 6%, transparent), transparent 70%),
-      hsl(var(--card));
     color: hsl(var(--foreground));
+    text-decoration: none;
+    border-radius: 4px;
   }
 
   :global(.dark) .novel-card {
@@ -72,20 +82,56 @@ const blog = isEn ? '/en/blog' : '/blog'
   }
 
   .novel-card:is(:hover, :focus-visible) {
-    border-color: color-mix(in srgb, var(--accent) 55%, transparent);
-    outline-color: var(--accent);
+    color: hsl(var(--foreground));
+  }
+
+  .novel-card:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 6px;
   }
 
   .novel-book {
     position: relative;
-    align-self: center;
-    border-radius: 2px 6px 6px 2px;
-    box-shadow: 4px 1px 0 -1px #e7dfd1, 5px 1px 0 -1px #27232030, 2px 9px 18px -7px #23130d4d;
+    width: 100%;
+    aspect-ratio: 2 / 3;
+    border-radius: 2px 4px 4px 2px;
+    background: hsl(var(--muted));
+    box-shadow:
+      2px 0 0 -0.5px #ede7dc,
+      3px 0 0 -0.5px rgb(35 24 16 / 0.14),
+      0 2px 5px -1px rgb(24 18 14 / 0.1),
+      0 12px 24px -14px rgb(24 18 14 / 0.28);
+  }
+
+  .novel-card:is(:hover, :focus-visible) .novel-book {
+    box-shadow:
+      2px 0 0 -0.5px #ede7dc,
+      3px 0 0 -0.5px rgb(35 24 16 / 0.16),
+      0 6px 12px -4px rgb(24 18 14 / 0.14),
+      0 18px 30px -14px rgb(24 18 14 / 0.32);
+  }
+
+  :global(.dark) .novel-book {
+    box-shadow:
+      2px 0 0 -0.5px #2e2c2a,
+      3px 0 0 -0.5px rgb(0 0 0 / 0.5),
+      0 2px 6px -1px rgb(0 0 0 / 0.36),
+      0 14px 26px -14px rgb(0 0 0 / 0.62);
+  }
+
+  :global(.dark) .novel-card:is(:hover, :focus-visible) .novel-book {
+    box-shadow:
+      2px 0 0 -0.5px #353330,
+      3px 0 0 -0.5px rgb(0 0 0 / 0.55),
+      0 6px 14px -4px rgb(0 0 0 / 0.44),
+      0 20px 32px -14px rgb(0 0 0 / 0.72);
   }
 
   .novel-book img {
+    display: block;
     width: 100%;
-    height: auto;
+    height: 100%;
+    object-fit: cover;
     border-radius: inherit;
   }
 
@@ -94,54 +140,128 @@ const blog = isEn ? '/en/blog' : '/blog'
     position: absolute;
     inset: 0;
     border-radius: inherit;
-    background: linear-gradient(to right, #0003, #fff3 2px, #0002 5px, #fff1 7px, transparent 12px);
-    box-shadow: inset 0 0 0 1px #0001;
+    pointer-events: none;
+    background: linear-gradient(
+      to right,
+      rgb(0 0 0 / 0.2),
+      rgb(255 255 255 / 0.16) 2px,
+      rgb(0 0 0 / 0.13) 4px,
+      rgb(255 255 255 / 0.08) 6px,
+      transparent 11px
+    );
+    box-shadow: inset 0 0 0 1px rgb(0 0 0 / 0.07);
+  }
+
+  :global(.dark) .novel-book::after {
+    box-shadow: inset 0 0 0 1px rgb(255 255 255 / 0.09);
   }
 
   .novel-body {
     display: flex;
+    flex: 1;
     flex-direction: column;
-    padding-block: 0.25rem;
+    padding-top: 0.95rem;
   }
 
   h2 {
-    font: 600 clamp(1.2rem, 3vw, 1.6rem)/1.35 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
-    letter-spacing: 0.07em;
+    margin: 0;
+    font: 600 clamp(1.02rem, 1.4vw, 1.125rem)/1.4 'Noto Serif SC', 'Songti SC', 'STSong', 'SimSun', serif;
+    letter-spacing: 0.06em;
+    color: hsl(var(--foreground));
   }
 
-  .novel-meta, .novel-blurb {
-    color: hsl(var(--muted-foreground));
-    font-size: 0.85rem;
-    line-height: 1.75;
-    margin-top: 0.375rem;
+  .novel-card:is(:hover, :focus-visible) h2 {
+    color: var(--accent);
+  }
+
+  .novel-meta {
+    margin: 0.25rem 0 0;
+    color: hsl(var(--muted-foreground) / 0.82);
+    font-size: 0.78rem;
+    line-height: 1.55;
   }
 
   .novel-meta::after {
     content: '';
     display: block;
-    width: 1.6rem;
-    border-bottom: 1.5px solid var(--accent);
-    margin: 0.8rem 0 0.4rem;
+    width: 1.25rem;
+    border-bottom: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+    margin: 0.6rem 0 0.55rem;
+  }
+
+  .novel-blurb {
+    margin: 0 0 0.9rem;
+    color: hsl(var(--muted-foreground));
+    font-size: 0.8125rem;
+    line-height: 1.72;
+    text-wrap: pretty;
+  }
+
+  h2 + .novel-blurb {
+    margin-top: 0.55rem;
   }
 
   .novel-cta {
     display: flex;
     align-items: center;
-    gap: 0.5rem;
+    justify-content: space-between;
+    gap: 0.4rem;
     margin-top: auto;
-    padding-top: 1rem;
-    font-size: 0.875rem;
+    padding-top: 0.65rem;
+    border-top: 1px solid hsl(var(--border) / 0.65);
     color: var(--accent);
+    font-size: 0.8rem;
+    line-height: 1.4;
+    font-variant-numeric: tabular-nums;
   }
 
-  @media (min-width: 58rem) {
-    .novel-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); }
-    .novel-card { grid-template-columns: 9.5rem minmax(0, 1fr); }
+  .novel-card:is(:hover, :focus-visible) .novel-cta {
+    border-top-color: color-mix(in srgb, var(--accent) 42%, transparent);
+  }
+
+  .novel-arrow {
+    flex-shrink: 0;
+  }
+
+  @media (max-width: 25rem) {
+    .novel-blurb {
+      font-size: 0.78rem;
+    }
+    .novel-cta {
+      font-size: 0.75rem;
+    }
+  }
+
+  @media (min-width: 40rem) {
+    .novel-grid {
+      grid-template-columns: repeat(3, minmax(0, 1fr));
+      gap: 2.5rem 1.5rem;
+    }
+  }
+
+  @media (min-width: 64rem) {
+    .novel-grid {
+      grid-template-columns: repeat(5, minmax(0, 1fr));
+      gap: 2.75rem clamp(1.25rem, 2.2vw, 1.625rem);
+    }
   }
 
   @media (prefers-reduced-motion: no-preference) {
-    .novel-book, .novel-cta span { transition: transform 240ms ease; }
-    .novel-card:is(:hover, :focus-visible) .novel-book { transform: translateY(-3px); }
-    .novel-card:is(:hover, :focus-visible) .novel-cta span { transform: translateX(3px); }
+    .novel-book {
+      transition: transform 240ms ease, box-shadow 240ms ease;
+    }
+    h2,
+    .novel-cta {
+      transition: color 200ms ease, border-color 200ms ease;
+    }
+    .novel-arrow {
+      transition: transform 240ms ease;
+    }
+    .novel-card:is(:hover, :focus-visible) .novel-book {
+      transform: translateY(-4px);
+    }
+    .novel-card:is(:hover, :focus-visible) .novel-arrow {
+      transform: translateX(3px);
+    }
   }
 </style>
