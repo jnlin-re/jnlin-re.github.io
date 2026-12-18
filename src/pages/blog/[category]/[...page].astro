@@ -16,7 +16,7 @@ export const getStaticPaths = (async ({ paginate }) => {
     'tech': 'Technical',
     'daily': 'Daily Life',
     'research': 'Research',
-    'novels': '小说',
+    'novels': 'Novels',
     'journal': 'Month Journal'
   }
   
@@ -65,7 +65,7 @@ const postCollections = await getPostCollections()
 
 const meta = {
   description: category === 'novels'
-    ? 'Norin 的小说书架。翻看手绘风封面，读一篇小引，或重温书里喜欢的句子。'
+    ? 'Norin 的书架。翻看人物插画，读几篇随笔，重温书里喜欢的句子。'
     : `Posts in category: ${categoryDisplayName}`,
   title: `${categoryDisplayName} - Blog`
 }

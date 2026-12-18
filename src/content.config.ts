@@ -34,8 +34,6 @@ const blogSchema = ({ image }: { image: () => any }) =>
       order: z.number().int().positive(),
       author: z.string(),
       genre: z.string(),
-      url: z.string().url(),
-      firstChapter: z.string().url(),
       banner: image(),
       bannerAlt: z.string()
     }).optional(),
