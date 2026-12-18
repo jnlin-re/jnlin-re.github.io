@@ -67,6 +67,7 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
         )}
       </div>
     </header>
+    {count > 0 && <p id='passage-status' class='sr-only' role='status' aria-live='polite' aria-atomic='true'></p>}
 
     <div class:list={['pages', { 'with-index': sections.length > 1 }]}>
       {sections.length > 1 && (
@@ -82,6 +83,13 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
               </li>
             ))}
           </ol>
+          {count > 0 && (
+            <button type='button' id='pick-again' hidden>
+              <span class='pick-initial'>{isEn ? 'Random passage' : '随手翻一句'}</span>
+              <span class='pick-next'>{isEn ? 'Another passage' : '再翻一句'}</span>
+              <span aria-hidden='true'>↝</span>
+            </button>
+          )}
         </nav>
       )}
       <article id='content' lang='zh'>
@@ -111,16 +119,39 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
 
 <script>
   const pick = document.querySelector<HTMLButtonElement>('#pick-passage')
-  if (pick) {
-    const passages = document.querySelectorAll<HTMLElement>('#content blockquote')
+  const again = document.querySelector<HTMLButtonElement>('#pick-again')
+  const status = document.getElementById('passage-status')
+  const passages = Array.from(document.querySelectorAll<HTMLElement>('#content blockquote'))
+  if (pick && passages.length) {
     pick.hidden = false
-    pick.addEventListener('click', () => {
-      const passage = passages[Math.floor(Math.random() * passages.length)]
-      passage.tabIndex = -1
-      passage.focus({ preventScroll: true })
-      const reducedMotion = window.matchMedia('(prefers-reduced-motion: reduce)').matches
-      passage.scrollIntoView({ block: 'center', behavior: reducedMotion ? 'instant' : 'smooth' })
-    })
+    if (again) {
+      new IntersectionObserver(([entry]) => {
+        again.hidden = entry.isIntersecting || entry.boundingClientRect.top >= window.innerHeight
+      }, { rootMargin: '-76px 0px 0px' }).observe(pick)
+    }
+
+    const seen = new Set<HTMLElement>()
+    let current: HTMLElement | undefined
+    const draw = () => {
+      if (seen.size === passages.length) seen.clear()
+      const pool = passages.filter(p => p !== current && !seen.has(p))
+      const passage = pool[Math.floor(Math.random() * pool.length)] ?? passages[0]
+      seen.add(passage)
+      current?.removeAttribute('data-picked')
+      current = passage
+      passage.dataset.picked = 'true'
+      if (status) status.textContent = passage.innerText
+      if (again) {
+        again.dataset.picked = 'true'
+        again.hidden = false
+        if (document.activeElement === pick) again.focus({ preventScroll: true })
+      }
+      const nearby = Math.abs(passage.getBoundingClientRect().top) < window.innerHeight
+      const smooth = nearby && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+      passage.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'instant' })
+    }
+    pick.addEventListener('click', draw)
+    again?.addEventListener('click', draw)
   }
 </script>
 
@@ -191,12 +222,23 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
     margin-bottom: 0.5rem;
   }
 
-  .book-heading button {
-    margin-left: auto;
-    padding: 0.55rem 1rem;
+  .book-heading button,
+  #pick-again {
     border: 1px solid color-mix(in srgb, var(--accent) 36%, transparent);
     border-radius: 100px;
     color: var(--accent);
+    cursor: pointer;
+  }
+
+  .book-heading button {
+    margin-left: auto;
+    padding: 0.55rem 1rem;
+  }
+
+  .book-heading button:focus-visible,
+  #pick-again:focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
   }
 
   button:hover, button:focus-visible {
@@ -233,7 +275,28 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
   }
 
   nav a { display: inline-block; padding: 0.5rem 0; }
-  nav span { font: 0.76rem Georgia, serif; color: var(--accent); margin-right: 0.65rem; }
+  nav a span { font: 0.76rem Georgia, serif; color: var(--accent); margin-right: 0.65rem; }
+
+  #pick-again {
+    margin-top: 0.9rem;
+    padding: 0.42rem 0.85rem;
+    font-size: 0.82rem;
+    line-height: 1.35;
+    white-space: nowrap;
+  }
+
+  #pick-again:not([hidden]) {
+    display: inline-grid;
+    grid-template-columns: 1fr auto;
+    align-items: center;
+    gap: 0.35em;
+  }
+
+  .pick-initial, .pick-next { grid-area: 1 / 1; }
+  #pick-again:not([data-picked='true']) .pick-next,
+  #pick-again[data-picked='true'] .pick-initial {
+    visibility: hidden;
+  }
 
   article {
     font: 1.125rem/2 var(--serif);
@@ -289,8 +352,7 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
     font: italic 0.95rem/2.25rem Georgia, serif;
   }
 
-  article :global(blockquote:focus) {
-    outline: none;
+  article :global(blockquote[data-picked='true']) {
     background: color-mix(in srgb, var(--accent) 7%, transparent);
     box-shadow: 0 0 0 0.5rem color-mix(in srgb, var(--accent) 7%, transparent);
   }
@@ -319,10 +381,52 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
     nav { position: static; padding-left: 0; border: none; }
     nav ol { display: grid; grid-template-columns: 1fr 1fr; gap: 0 0.6rem; }
     nav a { font-size: 0.84rem; }
-    nav span { margin-right: 0.38rem; }
+    nav a span { margin-right: 0.38rem; }
     article { font-size: 1.055rem; }
     article :global(blockquote) { padding-left: 2rem; }
     article :global(blockquote + p) { margin-left: 2rem; }
+  }
+
+  @media (max-width: 48rem), (max-height: 36rem) {
+    article :global(blockquote) {
+      scroll-margin-bottom: calc(6rem + env(safe-area-inset-bottom, 0px));
+    }
+
+    #pick-again {
+      position: fixed;
+      z-index: 40;
+      bottom: calc(2rem + env(safe-area-inset-bottom, 0px));
+      inset-inline-end: calc(4.25rem + env(safe-area-inset-right, 0px));
+      margin-top: 0;
+      min-height: 2.5rem;
+      padding: 0.45rem 0.9rem;
+      background: hsl(var(--background));
+      border-color: color-mix(in srgb, var(--accent) 45%, transparent);
+      box-shadow: 0 4px 14px hsl(var(--foreground) / 0.12);
+    }
+
+    :global(.dark) #pick-again {
+      background: hsl(var(--muted));
+      box-shadow: 0 4px 16px rgb(0 0 0 / 0.45);
+    }
+
+    #pick-again:hover,
+    #pick-again:focus-visible {
+      background: color-mix(in srgb, var(--accent) 10%, hsl(var(--background)));
+      border-color: color-mix(in srgb, var(--accent) 65%, transparent);
+    }
+
+    :global(.dark) #pick-again:hover,
+    :global(.dark) #pick-again:focus-visible {
+      background: color-mix(in srgb, var(--accent) 14%, hsl(var(--muted)));
+    }
+  }
+
+  @media (min-width: 40rem) and (max-width: 48rem), (min-width: 40rem) and (max-height: 36rem) {
+    #pick-again {
+      bottom: calc(2.25rem + env(safe-area-inset-bottom, 0px));
+      inset-inline-end: calc(5.75rem + env(safe-area-inset-right, 0px));
+    }
   }
 
   @media (max-width: 36rem) {
