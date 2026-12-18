@@ -4,12 +4,13 @@ export type BlogPostEntry = CollectionEntry<'blog'> | CollectionEntry<'blogEn'>
 
 export const prod = import.meta.env.PROD
 
-/** Note: this function filters out draft posts based on the environment */
+// Both locales, including translations and fallbacks, feed public pages and indexes.
+function isPublicPost({ data }: BlogPostEntry) {
+  return !data.book && data.category !== 'novels' && (!prod || !data.draft)
+}
+
 export async function getBlogCollection() {
-  return await getCollection('blog', ({ data }) => {
-    // Not in production & draft is not false
-    return prod ? !data.draft : true
-  })
+  return await getCollection('blog', isPublicPost)
 }
 
 /** 
@@ -18,9 +19,7 @@ export async function getBlogCollection() {
  */
 export async function getBlogCollectionEn() {
   // Get all English versions
-  const englishPosts = await getCollection('blogEn', ({ data }) => {
-    return prod ? !data.draft : true
-  })
+  const englishPosts = await getCollection('blogEn', isPublicPost)
   
   // Transform English post IDs from "anygrasp/index-en" to "anygrasp"
   const transformedEnglishPosts = englishPosts.map(post => ({

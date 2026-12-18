@@ -81,3 +81,13 @@ bunfig.toml
 bun.lockb
 
 AGENTS.md
+
+# Personal reading material lives outside this public repository.
+/.planning/Norin-Reading/
+/public/images/novels/
+/src/assets/novels/
+/src/content/blogs/chixin-xuntian/
+/src/content/blogs/laoshiren/
+/src/content/blogs/qingshan/
+/src/content/blogs/shenmi-fusu/
+/src/content/blogs/xuanjian-xianzu/
