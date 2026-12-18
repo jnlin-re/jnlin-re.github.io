@@ -26,6 +26,7 @@ const sections = headings.filter(h => h.depth === 2)
 const scene = post.body?.includes('](/images/novels/') ? sections[0] : undefined
 const count = countPassages(post)
 const canPick = count > 1
+const showIndex = sections.length > 1 || canPick
 const hasNotes = post.body?.includes('**页边记**')
 const contentsLabel = isEn ? 'Contents' : '目录'
 const navTitle = count
@@ -73,8 +74,8 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
     </header>
     {canPick && <p id='passage-status' class='sr-only' role='status' aria-live='polite' aria-atomic='true'></p>}
 
-    <div class:list={['pages', { 'with-index': sections.length > 1 }]}>
-      {sections.length > 1 && (
+    <div class:list={['pages', { 'with-index': showIndex }]}>
+      {showIndex && (
         <nav aria-label={contentsLabel}>
           <p>{navTitle}</p>
           {canPick && (
@@ -147,7 +148,7 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
     const filter = document.querySelector<HTMLLabelElement>('#mark-filter')
     const toggle = filter?.querySelector('input')
     const marked = all.filter(p => p.querySelector('mark'))
-    if (filter && toggle && marked.length && marked.length < all.length) {
+    if (filter && toggle && marked.length > 1 && marked.length < all.length) {
       filter.append(` (${marked.length})`)
       filter.hidden = false
       toggle.addEventListener('change', () => {
