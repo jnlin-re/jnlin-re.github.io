@@ -23,7 +23,7 @@ const novels = getNovels(posts)
 const index = novels.findIndex(({ id }) => id === post.id)
 const nextBook = novels.length > 1 && novels[(index + 1) % novels.length]
 const sections = headings.filter(h => h.depth === 2)
-const firstSection = sections[0]
+const scene = post.body?.includes('](/images/novels/') ? sections[0] : undefined
 const count = countPassages(post)
 const introduction = isEn ? 'Introduction' : '开篇小引'
 const contentsLabel = isEn ? 'Contents' : '目录'
@@ -38,9 +38,9 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
     <header id='content-header'>
       <div class='book-links'>
         <a href={shelf}>← Novels</a>
-        {firstSection && (
-          <a href={`#${firstSection.slug}`}>
-            {isEn ? 'Characters' : '人物小记'} <span aria-hidden='true'>↓</span>
+        {scene && (
+          <a href={`#${scene.slug}`}>
+            {isEn ? 'View scene' : '看场景图'} <span aria-hidden='true'>↓</span>
           </a>
         )}
       </div>
@@ -118,7 +118,7 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
     </div>
   </main>
   {count > 0 && <BackToTop header='content-header' content='content' />}
-  <MediumZoom selector='.reader #content img.zoomable' />
+  {scene && <MediumZoom selector='.reader #content img.zoomable' />}
 </BaseLayout>
 
 <script>
@@ -393,7 +393,7 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
     display: block;
     width: 100%;
     height: auto;
-    aspect-ratio: auto 3 / 2;
+    aspect-ratio: auto 16 / 9;
     border-radius: 0.65rem;
   }
 
