@@ -25,7 +25,8 @@ const nextBook = novels.length > 1 && novels[(index + 1) % novels.length]
 const sections = headings.filter(h => h.depth === 2)
 const scene = post.body?.includes('](/images/novels/') ? sections[0] : undefined
 const count = countPassages(post)
-const introduction = isEn ? 'Introduction' : '开篇小引'
+const canPick = count > 1
+const hasNotes = post.body?.includes('**页边记**')
 const contentsLabel = isEn ? 'Contents' : '目录'
 const navTitle = count
   ? (isEn ? `${contentsLabel} · ${count} passages` : `${contentsLabel} · ${count} 则摘录`)
@@ -63,20 +64,20 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
           <h1 lang='zh'>{title}</h1>
           <p lang='zh'>{book.author} · {book.genre}</p>
         </div>
-        {count > 0 && (
+        {canPick && (
           <button type='button' id='pick-passage' hidden>
             {isEn ? 'Random passage' : '随手翻一句'} ↝
           </button>
         )}
       </div>
     </header>
-    {count > 0 && <p id='passage-status' class='sr-only' role='status' aria-live='polite' aria-atomic='true'></p>}
+    {canPick && <p id='passage-status' class='sr-only' role='status' aria-live='polite' aria-atomic='true'></p>}
 
     <div class:list={['pages', { 'with-index': sections.length > 1 }]}>
       {sections.length > 1 && (
         <nav aria-label={contentsLabel}>
           <p>{navTitle}</p>
-          {count > 0 && (
+          {canPick && (
             <label id='mark-filter' hidden>
               <input type='checkbox' aria-controls='content' autocomplete='off' />
               {isEn ? 'Marked only' : '只看标记'}
@@ -92,7 +93,7 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
               </li>
             ))}
           </ol>
-          {count > 0 && (
+          {canPick && (
             <button type='button' id='pick-again' hidden>
               <span class='pick-initial'>{isEn ? 'Random passage' : '随手翻一句'}</span>
               <span class='pick-next'>{isEn ? 'Another passage' : '再翻一句'}</span>
@@ -102,12 +103,12 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
         </nav>
       )}
       <article id='content' lang='zh'>
-        {sections.length <= 1 && <p class='caption' lang={isEn ? 'en' : 'zh'}>{introduction}</p>}
+        {!post.body?.trim() && <p class='caption' lang={isEn ? 'en' : 'zh'}>{isEn ? 'No highlights yet' : '暂无标记'}</p>}
         <slot />
       </article>
     </div>
 
-    {count > 0 && (
+    {hasNotes && (
       <p class='credits'>
         {isEn
           ? `Passages from 《${title}》 by ${book.author}. Margin notes by Norin.`

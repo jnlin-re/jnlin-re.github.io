@@ -16,7 +16,7 @@ const getCta = (count: number) => {
       ? `Read ${count} ${count === 1 ? 'passage' : 'passages'}`
       : `翻阅 ${count} 则摘录`
   }
-  return isEn ? 'Read notes' : '翻阅手记'
+  return isEn ? 'View artwork' : '查看插画'
 }
 ---
 
@@ -44,7 +44,9 @@ const getCta = (count: number) => {
             <div class='novel-body' lang={contentLang}>
               <h2>{title}</h2>
               {book && <p class='novel-meta'>{book.author} · {book.genre}</p>}
-              <p class='novel-blurb'>{description}</p>
+              <p class='novel-blurb' lang={!passageCount && isEn ? 'en' : contentLang}>
+                {passageCount ? description : (isEn ? 'No highlights yet' : '暂无标记')}
+              </p>
               <span class='novel-cta' lang={isEn ? 'en' : 'zh'}>
                 <span>{getCta(passageCount)}</span>
                 <span class='novel-arrow' aria-hidden='true'>→</span>
