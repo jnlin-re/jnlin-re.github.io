@@ -76,6 +76,12 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
       {sections.length > 1 && (
         <nav aria-label={contentsLabel}>
           <p>{navTitle}</p>
+          {count > 0 && (
+            <label id='mark-filter' hidden>
+              <input type='checkbox' aria-controls='content' autocomplete='off' />
+              {isEn ? 'Marked only' : '只看标记'}
+            </label>
+          )}
           <ol lang='zh'>
             {sections.map(({ slug, text }, index) => (
               <li>
@@ -125,8 +131,8 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
   const pick = document.querySelector<HTMLButtonElement>('#pick-passage')
   const again = document.querySelector<HTMLButtonElement>('#pick-again')
   const status = document.getElementById('passage-status')
-  const passages = Array.from(document.querySelectorAll<HTMLElement>('#content blockquote'))
-  if (pick && passages.length) {
+  const all = Array.from(document.querySelectorAll<HTMLElement>('#content blockquote'))
+  if (pick && all.length) {
     pick.hidden = false
     if (again) {
       new IntersectionObserver(([entry]) => {
@@ -136,6 +142,21 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
 
     const seen = new Set<HTMLElement>()
     let current: HTMLElement | undefined
+    let passages = all
+    const filter = document.querySelector<HTMLLabelElement>('#mark-filter')
+    const toggle = filter?.querySelector('input')
+    const marked = all.filter(p => p.querySelector('mark'))
+    if (filter && toggle && marked.length && marked.length < all.length) {
+      filter.append(` (${marked.length})`)
+      filter.hidden = false
+      toggle.addEventListener('change', () => {
+        passages = toggle.checked ? marked : all
+        for (const p of all) p.hidden = !passages.includes(p)
+        seen.clear()
+        current?.removeAttribute('data-picked')
+        current = undefined
+      })
+    }
     const draw = () => {
       if (seen.size === passages.length) seen.clear()
       const pool = passages.filter(p => p !== current && !seen.has(p))
@@ -278,6 +299,14 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
 
   nav a { display: inline-block; padding: 0.5rem 0; }
   nav a span { font: 0.76rem Georgia, serif; color: var(--accent); margin-right: 0.65rem; }
+  #mark-filter:not([hidden]) {
+    display: block;
+    padding-block: 0.45rem;
+    cursor: pointer;
+    accent-color: var(--accent);
+  }
+  #mark-filter input { margin-right: 0.35rem; }
+  #mark-filter:has(:checked) { color: var(--accent); }
 
   #pick-again {
     margin-top: 0.9rem;
@@ -353,6 +382,22 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
     color: var(--accent);
     font: italic 0.95rem/2.25rem Georgia, serif;
   }
+
+  article :global(mark) { background: none; color: inherit; }
+  article > :global(p > mark) {
+    background: linear-gradient(transparent 72%, color-mix(in srgb, var(--accent) 16%, transparent) 72%);
+  }
+  article :global(blockquote:has(mark)::after) {
+    content: '';
+    position: absolute;
+    top: 3.65rem;
+    left: 0.28rem;
+    width: 0.5rem;
+    height: 0.7rem;
+    background: var(--accent);
+    clip-path: polygon(0 0, 100% 0, 100% 100%, 50% 75%, 0 100%);
+  }
+  article :global(blockquote[hidden] + p) { display: none; }
 
   article :global(blockquote[data-picked='true']) {
     background: color-mix(in srgb, var(--accent) 7%, transparent);
