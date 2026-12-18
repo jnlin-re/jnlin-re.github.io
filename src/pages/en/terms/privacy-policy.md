@@ -15,9 +15,9 @@ back: '/en/terms/list'
 
 <p>Welcome to <b>Junnuo Lin</b>.</p>
 
-<p><b>Junnuo Lin</b> (“us”, “we”, or “our”) operates <b>jnlin-re.github.io</b> (hereinafter referred to as <b>“Service”</b>).</p>
+<p><b>Junnuo Lin</b> (“us”, “we”, or “our”) operates <b>norin.top</b> (hereinafter referred to as <b>“Service”</b>).</p>
 
-<p>Our Privacy Policy governs your visit to <b>jnlin-re.github.io</b>, and explains how we collect, safeguard and disclose information that results from your use of our Service.</p>
+<p>Our Privacy Policy governs your visit to <b>norin.top</b>, and explains how we collect, safeguard and disclose information that results from your use of our Service.</p>
 
 <p>We use your data to provide and improve Service. By using Service, you agree to the collection and use of information in accordance with this policy. Unless otherwise defined in this Privacy Policy, the terms used in this Privacy Policy have the same meanings as in our Terms and Conditions.</p>
 
@@ -25,7 +25,7 @@ back: '/en/terms/list'
 
 <p>2. <b>Definitions</b></p>
 
-<p><b>SERVICE</b> means the jnlin-re.github.io website operated by Junnuo Lin.</p>
+<p><b>SERVICE</b> means the norin.top website operated by Junnuo Lin.</p>
 
 <p><b>PERSONAL DATA</b> means data about a living individual who can be identified from those data (or from those and other information either in our possession or likely to come into our possession).</p> 
 
@@ -242,5 +242,5 @@ back: '/en/terms/list'
 
 <p>If you have any questions about this Privacy Policy, please contact us by email: <b>linjunnuo@qq.com</b>.</p>
 
-<p style="margin-top: 5em; font-size: 0.7em;">This <a href="https://policymaker.io/privacy-policy/">Privacy Policy</a> was created for <b>jnlin-re.github.io</b> by <a href="https://policymaker.io">PolicyMaker.io</a> on 2026-12-16.</p>	 	 
+<p style="margin-top: 5em; font-size: 0.7em;">This <a href="https://policymaker.io/privacy-policy/">Privacy Policy</a> was created for <b>norin.top</b> by <a href="https://policymaker.io">PolicyMaker.io</a> on 2026-12-16.</p>
 

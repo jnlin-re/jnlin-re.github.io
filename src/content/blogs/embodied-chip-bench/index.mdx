@@ -17,7 +17,7 @@ heroImage:
   color: '#659EB9'
 ---
 
-具身智能的部署问题很少是“模型能不能跑”，而更多是“在哪个环节、哪块芯片上、用什么数值口径能稳定闭环”。为了把这个问题讲清楚，我把机器人软件栈拆成四层、每层选三个代表算法，在四台异构平台上用同一套评测口径做了系统实测。完整交互式看板、原始台账与闭环录像都在 [EmbodiedChipBench Interactive Dashboard](https://jnlin-re.github.io/embodied-chip-bench/)，其中宇树 G1 全身控制部分可直接跳转到 [Unitree G1 WBC Section (`#sec-g1-wbc`)](https://jnlin-re.github.io/embodied-chip-bench/#sec-g1-wbc) 与 [Dedicated G1 Technical Report](https://jnlin-re.github.io/embodied-chip-bench/g1-wbc-bench.html)。
+具身智能的部署问题很少是“模型能不能跑”，而更多是“在哪个环节、哪块芯片上、用什么数值口径能稳定闭环”。为了把这个问题讲清楚，我把机器人软件栈拆成四层、每层选三个代表算法，在四台异构平台上用同一套评测口径做了系统实测。完整交互式看板、原始台账与闭环录像都在 [EmbodiedChipBench Interactive Dashboard](https://norin.top/embodied-chip-bench/)，其中宇树 G1 全身控制部分可直接跳转到 [Unitree G1 WBC Section (`#sec-g1-wbc`)](https://norin.top/embodied-chip-bench/#sec-g1-wbc) 与 [Dedicated G1 Technical Report](https://norin.top/embodied-chip-bench/g1-wbc-bench.html)。
 
 ## 1. 为什么需要分层基准
 
@@ -86,7 +86,7 @@ SpacemiT K3 上 21/21 项完成实测，但 L1/L2 的重型模型相较 A100 慢
 - **板端闭环**：将 8.89M 参数策略导出为 FP32 ONNX（33.9 MiB，PyTorch 与 ORT 输出差 2.86e-6），在 SpacemiT K3 上通过 `ONNX Runtime 1.24.2 + MuJoCo 3.5.0` 与 `SpaceMITExecutionProvider` 运行。8T X100 IME 推理 **2.10 ms / 476.2 Hz**（P99 2.18 ms，抖动 0.08 ms），比在 K3 上运行 SONIC v1.1 的 16.94 ms 快 8.1×；单核 1T 仍有 5.92 ms / 168.7 Hz，相对 50 Hz（20 ms）预算留有 3.4× 余量、0.00% 超时。内存占用 **173.8 MiB**，约为 SONIC（922.6 MiB）的 1/5.3；含 200 Hz MuJoCo 物理步进的完整闭环为 3.24 ms/tick。6/6 跨芯片闭环对比中，K3 平均 MPJPE 70.3 mm、A100 为 70.6 mm，跨芯片差异 **Δ −0.3 mm**，动作输出余弦相似度 0.9999999。
 - **录像规模**：23 支 A100 三段对比 MP4 加 6 支 K3 vs A100 对比 MP4，共 **29 段闭环录像**，全部由 MuJoCo 刚体接触求解器按双控制栈（SuperMimic 200 Hz / kp≈40；SONIC v1.1 500 Hz / kp≈99.1）直录，而非视频生成模型。
 
-归档侧研究的更多细节见 [Dedicated G1 Technical Report](https://jnlin-re.github.io/embodied-chip-bench/g1-wbc-bench.html)，在线播放与分镜对比见 [Unitree G1 WBC Section (`#sec-g1-wbc`)](https://jnlin-re.github.io/embodied-chip-bench/#sec-g1-wbc)。
+归档侧研究的更多细节见 [Dedicated G1 Technical Report](https://norin.top/embodied-chip-bench/g1-wbc-bench.html)，在线播放与分镜对比见 [Unitree G1 WBC Section (`#sec-g1-wbc`)](https://norin.top/embodied-chip-bench/#sec-g1-wbc)。
 
 ## 5. 系统层面的四条工程经验
 
@@ -97,8 +97,8 @@ SpacemiT K3 上 21/21 项完成实测，但 L1/L2 的重型模型相较 A100 慢
 
 ## 6. 复现与入口
 
-- 交互式主基准看板：[EmbodiedChipBench Interactive Dashboard](https://jnlin-re.github.io/embodied-chip-bench/)
-- G1 全身控制归档侧研究：[Unitree G1 WBC Section (`#sec-g1-wbc`)](https://jnlin-re.github.io/embodied-chip-bench/#sec-g1-wbc)
-- G1 专项技术报告：[Dedicated G1 Technical Report](https://jnlin-re.github.io/embodied-chip-bench/g1-wbc-bench.html)
+- 交互式主基准看板：[EmbodiedChipBench Interactive Dashboard](https://norin.top/embodied-chip-bench/)
+- G1 全身控制归档侧研究：[Unitree G1 WBC Section (`#sec-g1-wbc`)](https://norin.top/embodied-chip-bench/#sec-g1-wbc)
+- G1 专项技术报告：[Dedicated G1 Technical Report](https://norin.top/embodied-chip-bench/g1-wbc-bench.html)
 
 主看板支持 CSV / JSON 导出、12 项实测台账筛选、8 组数据集口径与权重 SHA-256 校验；所有结论都可在原始遥测记录中逐条核对。对我来说，这套基准最大的收获不是“谁最快”，而是把每一层算法真正依赖的硬件资源与数值边界标了出来，让端侧部署的取舍有据可依。

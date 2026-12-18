@@ -82,8 +82,8 @@ export const theme: ThemeUserConfig = {
     blogStartDate: '2026-08-23',
     /** Domain configuration */
     domains: {
-      main: 'jnlin-re.github.io',
-      githubPages: 'jnlin-re.github.io'
+      main: 'norin.top',
+      githubPages: 'norin.top'
     },
   }
 }
@@ -96,8 +96,8 @@ export const integ: IntegrationUserConfig = {
     applyTip: [
       { name: 'Name', val: theme.title },
       { name: 'Desc', val: 'VLA · WAM · Embodied AI' },
-      { name: 'Link', val: `https://jnlin-re.github.io` },
-      { name: 'Avatar', val: `https://jnlin-re.github.io/avatar/avatar.png` }
+      { name: 'Link', val: `https://norin.top` },
+      { name: 'Avatar', val: `https://norin.top/avatar/avatar.png` }
     ]
   },
   // Enable page search function

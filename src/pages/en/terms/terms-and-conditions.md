@@ -15,7 +15,7 @@ back: '/en/terms/list'
 
 <p>Welcome to <b>Junnuo Lin</b> (“Company”, “we”, “our”, “us”)!</p>	 	 
 
-<p>These Terms of Service (“Terms”, “Terms of Service”) govern your use of our website located at <b>jnlin-re.github.io</b> (together or individually “Service”) operated by <b>Junnuo Lin</b>.</p>	 	 
+<p>These Terms of Service (“Terms”, “Terms of Service”) govern your use of our website located at <b>norin.top</b> (together or individually “Service”) operated by <b>Junnuo Lin</b>.</p>
 
 <p>Our Privacy Policy also governs your use of our Service and explains how we collect, safeguard and disclose information that results from your use of our web pages. Please read it here <a href="/en/terms/privacy-policy">Privacy Policy</a>.</p>	 	 
 
@@ -177,4 +177,4 @@ back: '/en/terms/list'
 
 <p>Please send your feedback, comments, requests for technical support by email: <b>linjunnuo@qq.com</b>.</p>
 
-<p style="margin-top: 5em; font-size: 0.7em;">These <a href="https://policymaker.io/terms-and-conditions/">Terms of Service</a> were created for <b>jnlin-re.github.io</b> by <a href="https://policymaker.io">PolicyMaker.io</a> on 2026-12-16.</p>	 	 
+<p style="margin-top: 5em; font-size: 0.7em;">These <a href="https://policymaker.io/terms-and-conditions/">Terms of Service</a> were created for <b>norin.top</b> by <a href="https://policymaker.io">PolicyMaker.io</a> on 2026-12-16.</p>

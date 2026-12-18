@@ -10,7 +10,7 @@ back: '/en/terms/list'
 <h2 style="text-align: center;"><b>COPYRIGHT NOTICE</b></h2>
 <p>Effective date: 2026-12-16</p>	 	 
 
-<p>Unless otherwise noted, all original content on <b>jnlin-re.github.io</b> — including but not limited to text, code snippets, and tutorials — is created by <b>Junnuo Lin</b> and licensed under the 
+<p>Unless otherwise noted, all original content on <b>norin.top</b> — including but not limited to text, code snippets, and tutorials — is created by <b>Junnuo Lin</b> and licensed under the
 <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">
 Creative Commons Attribution 4.0 International License (CC BY 4.0)
 </a>.</p>
@@ -31,11 +31,11 @@ Creative Commons Attribution 4.0 International License (CC BY 4.0)
 
 <p>This site may also include third-party images, logos, trademarks, or other materials sourced from the internet. These assets — regardless of whether they are explicitly marked with ©, ™, or other symbols — remain the intellectual property of their respective rights holders. Their use on this site is strictly for illustrative or non-commercial purposes. No copyright or trademark infringement is intended.</p>
 
-<p>If you believe that any content on <b>jnlin-re.github.io</b> infringes upon your rights, please contact us at <b>linjunnuo@qq.com</b>. We will respond promptly and remove the content if necessary.</p>
+<p>If you believe that any content on <b>norin.top</b> infringes upon your rights, please contact us at <b>linjunnuo@qq.com</b>. We will respond promptly and remove the content if necessary.</p>
 
 <p>Example attribution (for content reuse):</p>
 <blockquote>
-  Originally published on <a href="https://jnlin-re.github.io" target="_blank">jnlin-re.github.io</a> by Norin, licensed under
+  Originally published on <a href="https://norin.top" target="_blank">norin.top</a> by Norin, licensed under
   <a href="https://creativecommons.org/licenses/by/4.0/" target="_blank" rel="noopener noreferrer">CC BY 4.0</a>.
 </blockquote>
 

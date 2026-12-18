@@ -1,4 +1,4 @@
-# [Norin's Blog](https://jnlin-re.github.io/)
+# [Norin's Blog](https://norin.top/)
 
 Norin 的学术主页与技术博客，记录具身智能、VLA 与世界动作模型（WAM）的研究。
 
