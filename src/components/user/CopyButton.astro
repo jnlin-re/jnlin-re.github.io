@@ -1,0 +1,23 @@
+---
+import type { HTMLAttributes } from 'astro/types'
+
+type Props = HTMLAttributes<'button'>
+---
+
+<button type='button' data-copy {...Astro.props}><slot /></button>
+
+<script>
+  import { showToast } from '@/utils/toast'
+
+  const en = document.documentElement.lang === 'en'
+  for (const button of document.querySelectorAll<HTMLButtonElement>('button[data-copy]')) {
+    button.addEventListener('click', async () => {
+      try {
+        await navigator.clipboard.writeText(button.value || window.location.href)
+        showToast({ message: en ? 'Copied!' : '已复制' })
+      } catch {
+        showToast({ message: en ? 'Please copy the text manually.' : '复制失败，请手动复制' })
+      }
+    })
+  }
+</script>

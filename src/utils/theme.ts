@@ -2,10 +2,9 @@ export function getTheme() {
   return localStorage.getItem('theme')
 }
 
-export function listenThemeChange(theme?: string) {
-  if (theme && theme !== 'system') return // if theme is specified, no need to listen window theme change
+export function listenThemeChange() {
   window.matchMedia('(prefers-color-scheme: dark)').addEventListener('change', (e) => {
-    setTheme(e.matches ? 'dark' : 'light')
+    if ((getTheme() ?? 'system') === 'system') setTheme(e.matches ? 'dark' : 'light')
   })
 }
 
@@ -26,8 +25,6 @@ export function setTheme(theme?: string, save = false) {
   let targetTheme = theme
   if (theme === 'system') {
     targetTheme = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light'
-    // Listen theme change
-    listenThemeChange(theme)
   }
 
   // Set theme

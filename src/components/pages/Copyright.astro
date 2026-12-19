@@ -8,6 +8,7 @@ import NorinSignature from './NorinSignature.astro'
 import { cn, getFormattedDate } from '@/utils'
 import { QRCode } from '@/components/advanced'
 import { Icon } from '@/components/user'
+import CopyButton from '@/components/user/CopyButton.astro'
 
 interface Props<T extends CollectionKey> {
   data: InferEntrySchema<T>
@@ -33,6 +34,9 @@ const shares = {
     link: `https://bsky.app/intent/compose?text=${title}%0A${Astro.url}`
   }
 } as const
+const enabledShares = (config.content?.share ?? []).filter(
+  (name): name is keyof typeof shares => Object.hasOwn(shares, name)
+)
 ---
 
 <div
@@ -79,37 +83,39 @@ const shares = {
   {/* functions */}
   <div class='relative'>
     <div class='flex flex-wrap gap-3'>
-      <button
+      <CopyButton
         id='copy-link'
         aria-label={isEnglish ? 'Copy link' : '复制链接'}
         class='group rounded-full bg-muted p-1 text-muted-foreground transition-colors hover:text-primary sm:p-1.5'
       >
         <Icon class='size-5' name='link' />
-      </button>
+      </CopyButton>
       <button
         id='get-qrcode'
+        aria-controls='qrcode-container'
+        aria-expanded='false'
         aria-label={isEnglish ? 'QR code' : '二维码'}
         class='group rounded-full bg-muted p-1 text-muted-foreground transition-colors hover:text-primary sm:p-1.5'
       >
         <Icon class='size-5' name='qrcode' />
       </button>
       {
-        (config.content?.share || []).map((share: any) => (
+        enabledShares.map((share) => (
           <a
-            href={shares[share as keyof typeof shares].link}
+            href={shares[share].link}
             target='_blank'
             id={`share-${share}`}
             aria-label={share}
             class='group rounded-full bg-muted p-1 text-muted-foreground transition-colors hover:text-primary sm:p-1.5'
           >
-            <Icon class='size-5' name={share as any} />
+            <Icon class='size-5' name={share} />
           </a>
         ))
       }
     </div>
     <QRCode
-      aria-expanded='false'
-      class='absolute z-10 -mt-2 box-content max-h-0 max-w-44 overflow-hidden rounded-xl border bg-muted p-4 opacity-0 transition-all duration-300 ease-in-out aria-expanded:max-h-44 aria-expanded:translate-y-4 aria-expanded:opacity-100'
+      hidden
+      class='absolute z-10 mt-2 w-44 max-w-full overflow-hidden rounded-xl border bg-white shadow-md'
     />
   </div>
 
@@ -171,25 +177,21 @@ const shares = {
 </style>
 
 <script>
-  import { showToast } from '@/utils'
-
-  // Copy link
-  const copyLink = document.getElementById('copy-link')
-  copyLink?.addEventListener('click', () => {
-    navigator.clipboard.writeText(window.location.href)
-    // Show toast
-    showToast({ message: 'Link copied!' })
-  })
-
   // QRCode
   const getQRCode = document.getElementById('get-qrcode')
   const qrcodeContainer = document.getElementById('qrcode-container')
-  if (!qrcodeContainer) throw new Error('qrcode container not found')
-  getQRCode?.addEventListener('click', () => {
-    if (qrcodeContainer.ariaExpanded === 'true') {
-      qrcodeContainer.ariaExpanded = 'false'
-    } else {
-      qrcodeContainer.ariaExpanded = 'true'
+  if (getQRCode && qrcodeContainer) {
+    const showQR = (show: boolean) => {
+      qrcodeContainer.hidden = !show
+      getQRCode.ariaExpanded = String(show)
     }
-  })
+    getQRCode.addEventListener('click', () => showQR(qrcodeContainer.hidden))
+    document.addEventListener('keydown', (e) => {
+      if (!qrcodeContainer.hidden && e.key === 'Escape') showQR(false)
+    })
+    document.addEventListener('pointerdown', (e) => {
+      if (qrcodeContainer.hidden || !(e.target instanceof Node)) return
+      if (!getQRCode.contains(e.target) && !qrcodeContainer.contains(e.target)) showQR(false)
+    })
+  }
 </script>

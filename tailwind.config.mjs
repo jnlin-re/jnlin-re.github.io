@@ -52,7 +52,8 @@ const typographyConfig = ({ theme }) => ({
         margin: '0 auto'
       },
       table: {
-        overflowX: 'scroll'
+        display: 'block',
+        overflowX: 'auto'
       },
       blockquote: {
         position: 'relative',

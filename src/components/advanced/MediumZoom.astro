@@ -13,10 +13,24 @@ const { selector = config.integ.mediumZoom.selector, background = 'hsl(var(--bac
   Astro.props
 ---
 
-<script is:inline src="https://cdn.jsdelivr.net/npm/medium-zoom@1/dist/medium-zoom.min.js"></script>
-<script is:inline define:vars={{ selector, background }}>
-  if (typeof mediumZoom !== 'undefined') {
-    mediumZoom(selector, { background })
+<span hidden data-zoom-selector={selector} data-zoom-background={background}></span>
+<script>
+  for (const el of document.querySelectorAll<HTMLElement>('[data-zoom-selector]')) {
+    const images = document.querySelectorAll<HTMLImageElement>(el.dataset.zoomSelector!)
+    if (!images.length) continue
+    const { default: mediumZoom } = await import('medium-zoom/dist/pure')
+    const zoom = mediumZoom(images, { background: el.dataset.zoomBackground })
+    images.forEach((image) => {
+      image.tabIndex = 0
+      image.setAttribute('role', 'button')
+      image.setAttribute('aria-label', image.alt)
+      image.addEventListener('keydown', (event) => {
+        if (event.key !== 'Enter' && event.key !== ' ') return
+        event.preventDefault()
+        zoom.open({ target: image })
+      })
+      image.addEventListener('medium-zoom:closed', () => image.focus({ preventScroll: true }))
+    })
   }
 </script>
 <style is:global>
@@ -50,5 +64,10 @@ const { selector = config.integ.mediumZoom.selector, background = 'hsl(var(--bac
     cursor: zoom-out;
     will-change: transform;
     z-index: 999;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .medium-zoom-overlay, .medium-zoom-image {
+      transition-duration: 1ms !important;
+    }
   }
 </style>

@@ -1,6 +1,7 @@
 ---
 import { Image } from 'astro:assets'
 import type { InferEntrySchema } from 'astro:content'
+import { integ } from '@/site-config'
 
 import { PageInfo } from '.'
 import { FormattedDate, Icon } from '@/components/user'
@@ -30,14 +31,12 @@ const dateTimeOptions: Intl.DateTimeFormatOptions = {
   month: 'short'
 }
 
-const imageProps: {
-  src: any
-  width: number
-  height: number
-} | undefined = heroImage ? {
+const imageProps = heroImage ? {
   src: heroImage.src,
   width: heroImage.width || 1200,
-  height: heroImage.height || 630
+  height: heroImage.height || 630,
+  widths: [400, 768, 1200],
+  sizes: '(max-width: 767px) calc(100vw - 2rem), 650px'
 } : undefined
 
 const imageAlt: string = (heroImage?.alt || title) as string
@@ -54,11 +53,10 @@ const imageAlt: string = (heroImage?.alt || title) as string
         {...imageProps}
       />
       <Image
-        alt='Blur image'
-        fetchpriority='high'
+        alt=''
         loading='eager'
         id='blurImage'
-        class='absolute end-0 top-4 z-0 mt-0 h-full max-w-[65ch] rounded-3xl opacity-60 blur-xl transition-opacity duration-300'
+        class='absolute end-0 top-4 z-0 mt-0 h-full w-full max-w-[65ch] rounded-3xl opacity-60 blur-xl transition-opacity duration-300'
         {...imageProps}
       />
     </div>
@@ -124,7 +122,7 @@ const imageAlt: string = (heroImage?.alt || title) as string
                 aria-label={`View more blogs with the tag ${tag}`}
                 class='hover:underline hover:underline-offset-4'
                 data-pagefind-filter='tag'
-                href={`/tags/${tag}`}
+                href={`${Astro.currentLocale === 'en' ? '/en' : ''}/tags/${tag}`}
               >
                 {tag}
               </a>
@@ -142,7 +140,7 @@ const imageAlt: string = (heroImage?.alt || title) as string
 
   <div class='mt-3 italic'>
     <blockquote class='text-sm text-muted-foreground'><q>{description}</q></blockquote>
-    {!draft && enableComment && <PageInfo class='mt-1' />}
+    {!draft && enableComment && integ.waline.enable && <PageInfo class='mt-1' />}
   </div>
 </div>
 

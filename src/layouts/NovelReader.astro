@@ -23,7 +23,7 @@ const novels = getNovels(posts)
 const index = novels.findIndex(({ id }) => id === post.id)
 const nextBook = novels.length > 1 && novels[(index + 1) % novels.length]
 const sections = headings.filter(h => h.depth === 2)
-const scene = post.body?.includes('](/images/novels/') ? sections[0] : undefined
+const hasIllustration = post.body?.includes('](/images/novels/')
 const count = countPassages(post)
 const canPick = count > 1
 const showIndex = sections.length > 1 || canPick
@@ -38,20 +38,15 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
 <BaseLayout {meta}>
   <main class='reader' style={`--ink: ${heroImage.color}`}>
     <header id='content-header'>
-      <div class='book-links'>
+      <div class='book-links' data-pagefind-ignore>
         <a href={shelf}>← Novels</a>
-        {scene && (
-          <a href={`#${scene.slug}`}>
-            {isEn ? 'View scene' : '看场景图'} <span aria-hidden='true'>↓</span>
-          </a>
-        )}
       </div>
       <a href={book.banner.src} class='illustration' aria-label={isEn ? 'Open full illustration' : '查看完整插画'}>
         <Image
           src={book.banner}
           alt={book.bannerAlt}
-          widths={[780, 1200, 1680, 2080]}
-          sizes='(max-width: 768px) 110vw, (max-width: 1120px) 95vw, 1040px'
+          widths={[480, 800, 1200, 1680, 2080]}
+          sizes='(max-width: 768px) 100vw, (max-width: 1120px) 95vw, 1040px'
           loading='eager'
           fetchpriority='high'
           class='landscape'
@@ -59,14 +54,20 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
       </a>
       <div class='book-heading'>
         <a href={heroImage.src.src} class='cover' aria-label={isEn ? 'Open full cover' : '查看完整封面'}>
-          <Image src={heroImage.src} alt={heroImage.alt || title} width={300} loading='eager' />
+          <Image
+            src={heroImage.src}
+            alt={heroImage.alt || title}
+            widths={[144, 192, 300, 396]}
+            sizes='clamp(92px, 12vw, 132px)'
+            loading='eager'
+          />
         </a>
         <div>
           <h1 lang='zh'>{title}</h1>
           <p lang='zh'>{book.author} · {book.genre}</p>
         </div>
         {canPick && (
-          <button type='button' id='pick-passage' hidden>
+          <button type='button' id='pick-passage' data-pagefind-ignore hidden>
             {isEn ? 'Random passage' : '随手翻一句'} ↝
           </button>
         )}
@@ -76,7 +77,7 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
 
     <div class:list={['pages', { 'with-index': showIndex }]}>
       {showIndex && (
-        <nav aria-label={contentsLabel}>
+        <nav aria-label={contentsLabel} data-pagefind-ignore>
           <p>{navTitle}</p>
           {canPick && (
             <label id='mark-filter' hidden>
@@ -116,7 +117,7 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
           : `摘自${book.author}《${title}》 · 页边记 / Norin`}
       </p>
     )}
-    <div class='book-links'>
+    <div class='book-links' data-pagefind-ignore>
       <a href={shelf}>← Novels</a>
       {nextBook && (
         <a href={`${isEn ? '/en' : ''}/blog/${nextBook.id}`} rel='next'>
@@ -126,10 +127,31 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
     </div>
   </main>
   {count > 0 && <BackToTop header='content-header' content='content' />}
-  {scene && <MediumZoom selector='.reader #content img.zoomable' />}
+  {hasIllustration && <MediumZoom selector='.reader #content img.zoomable' />}
 </BaseLayout>
 
 <script>
+  const links = Array.from(document.querySelectorAll<HTMLAnchorElement>('.reader nav a'))
+  if (links.length > 1) {
+    const article = document.getElementById('content')!
+    const headings = Array.from(article.querySelectorAll('h2'))
+    let active: HTMLAnchorElement | undefined
+    const updateChapter = () => {
+      const line = Math.max(112, window.innerHeight * 0.3)
+      const next = headings.findIndex(heading => heading.getBoundingClientRect().top > line)
+      const link = next < 0 || article.getBoundingClientRect().bottom <= window.innerHeight
+        ? links[links.length - 1]
+        : links[next - 1]
+      if (active === link) return
+      active?.removeAttribute('aria-current')
+      active = link
+      active?.setAttribute('aria-current', 'location')
+    }
+    new ResizeObserver(updateChapter).observe(article)
+    window.addEventListener('scroll', updateChapter, { passive: true })
+    window.addEventListener('resize', updateChapter)
+  }
+
   const pick = document.querySelector<HTMLButtonElement>('#pick-passage')
   const again = document.querySelector<HTMLButtonElement>('#pick-again')
   const status = document.getElementById('passage-status')
@@ -301,6 +323,18 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
 
   nav a { display: inline-block; padding: 0.5rem 0; }
   nav a span { font: 0.76rem Georgia, serif; color: var(--accent); margin-right: 0.65rem; }
+  @media (min-width: 48.01rem) {
+    nav a[aria-current] {
+      position: relative;
+      color: var(--accent);
+    }
+    nav a[aria-current]::before {
+      content: '';
+      position: absolute;
+      inset: 0.65rem auto 0.65rem calc(-1rem - 1px);
+      border-left: 2px solid;
+    }
+  }
   #mark-filter:not([hidden]) {
     display: block;
     padding-block: 0.45rem;

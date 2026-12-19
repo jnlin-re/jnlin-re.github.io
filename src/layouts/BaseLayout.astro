@@ -3,6 +3,7 @@ import BaseHead from '@/components/BaseHead.astro'
 import config from '@/site-config'
 
 import { Footer, Header, ThemeProvider } from '@/components/basic'
+import Icon from '@/components/user/Icon.astro'
 import type { SiteMeta } from '@/types'
 // Import the global.css file here so that it is included on
 // all pages through the use of the <BaseLayout /> component.
@@ -82,6 +83,13 @@ const langAttr = currentLocale === 'en' ? 'en' : 'zh'
       <slot />
       <Footer />
     </div>
+
+    <template id='toast-template'>
+      <div role='status' class='animate fixed bottom-8 z-50 flex max-w-[90vw] items-center gap-2 rounded-lg border border-border bg-muted px-4 py-2 text-foreground shadow-lg'>
+        <Icon name='info' class='shrink-0' />
+        <span class='[overflow-wrap:anywhere]'></span>
+      </div>
+    </template>
 
     {/* Set highlight color */}
     <style define:vars={{ highlightColor }}>
@@ -397,36 +405,6 @@ const langAttr = currentLocale === 'en' ? 'en' : 'zh'
       }
     </style>
 
-    <script>
-      document.addEventListener('DOMContentLoaded', () => {
-        document.addEventListener('click', (e) => {
-          const target = e.target as HTMLElement
-          const link = target.closest('a[href^="#"]') as HTMLAnchorElement
-
-          if (!link) return
-
-          if (link.closest('toc-heading')) return
-
-          const href = link.getAttribute('href')
-          if (!href || href === '#') return
-
-          const targetId = href.substring(1)
-          const targetElement = document.getElementById(targetId)
-
-          if (!targetElement) return
-
-          e.preventDefault()
-
-          history.pushState(null, '', href)
-
-          targetElement.scrollIntoView({
-            behavior: 'smooth',
-            block: 'start'
-          })
-        })
-      })
-    </script>
-
     <!-- <script>
       document.addEventListener('DOMContentLoaded', () => {
         const originalTitle = document.title
@@ -473,7 +451,9 @@ const langAttr = currentLocale === 'en' ? 'en' : 'zh'
             }
           }, 1100)
         }
+        const reduceMotion = window.matchMedia('(prefers-reduced-motion: reduce)')
         document.addEventListener('click', (e) => {
+          if (!e.detail || reduceMotion.matches || (e.target as Element).closest('.reader, button')) return
           const particleCount = 10
           const baseDistance = 18
           for (let i = 0; i < particleCount; i++) {
@@ -500,12 +480,8 @@ const langAttr = currentLocale === 'en' ? 'en' : 'zh'
     </script>
 
     <script>
-      import { initializeWebGL } from '@/utils/webgl/index'
-      
-      if (document.readyState === 'loading') {
-        document.addEventListener('DOMContentLoaded', initializeWebGL)
-      } else {
-        initializeWebGL()
+      if (document.getElementById('gradient-background')) {
+        void import('@/utils/webgl/index').then(({ initializeWebGL }) => initializeWebGL())
       }
     </script>
   </body>

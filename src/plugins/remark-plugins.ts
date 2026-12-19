@@ -1,4 +1,5 @@
-import type { Node, Root } from 'mdast'
+import { existsSync } from 'node:fs'
+import type { Root } from 'mdast'
 import type { Plugin } from 'unified'
 import { visit } from 'unist-util-visit'
 
@@ -10,8 +11,21 @@ export const remarkAddZoomable: Plugin<[{ className?: string }], Root> = functio
   className = 'zoomable'
 }) {
   return function (tree) {
-    visit(tree, 'image', (node: Node) => {
-      node.data = { hProperties: { class: className } }
+    visit(tree, 'image', (node) => {
+      const props = { class: className, decoding: 'async', loading: 'lazy' }
+      node.data = { hProperties: props }
+      if (!/^\/images\/novels\/[\w-]+\.webp(?:\?|$)/.test(node.url)) return
+
+      const previews = [720, 1320].map(width => ({
+        width, url: node.url.replace('.webp', `-${width}.webp`)
+      })).filter(({ url }) => existsSync(`public${url.split('?')[0]}`))
+      if (previews.length) {
+        Object.assign(props, {
+          srcSet: previews.map(({ url, width }) => `${url} ${width}w`).join(', '),
+          sizes: '(max-width: 656px) calc(100vw - 2rem), 660px',
+          'data-zoom-src': node.url
+        })
+      }
     })
   }
 }

@@ -20,18 +20,16 @@
 </script>
 
 <script>
-  import { Icons } from '@/libs/icons'
   import { listenThemeChange } from '@/utils'
 
   // Listen for theme change event
   listenThemeChange()
   // Listen for toast event
+  const template = document.querySelector<HTMLTemplateElement>('#toast-template')!
   document.addEventListener('toast', (e) => {
     const { message } = (e as CustomEvent).detail
-    const toast = document.createElement('div')
-    toast.className =
-      'animate fixed bottom-8 z-20 px-4 py-2 bg-muted text-foreground rounded-lg border border-border shadow-lg flex items-center gap-2'
-    toast.innerHTML = `<svg width='22' height='22' viewBox='0 0 24 24' fill='currentColor'>${Icons.info}</svg> <span>${message}</span>`
+    const toast = template.content.firstElementChild!.cloneNode(true) as HTMLElement
+    toast.querySelector('span')!.textContent = message
     document.body.appendChild(toast)
     setTimeout(() => {
       toast.remove()

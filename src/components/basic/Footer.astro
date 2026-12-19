@@ -2,6 +2,7 @@
 import config from '@/site-config'
 
 import { Icon } from '@/components/user'
+import type { iconsType } from '@/types'
 
 const year = new Date().getFullYear()
 const footerConf = config.footer || {}
@@ -34,7 +35,7 @@ const socialLinks = {
   }
 </script>
 
-<footer class='mx-auto mb-5 mt-16'>
+<footer data-pagefind-ignore class='mx-auto mb-5 mt-16'>
   <div class='border-t border-border pt-5'>
     <div class='flex items-center gap-y-3 max-sm:flex-col sm:justify-between sm:gap-y-0'>
       <div
@@ -82,7 +83,7 @@ const socialLinks = {
               href={url as string}
               aria-label={platform}
             >
-              <Icon name={platform as any} />
+              <Icon name={platform as iconsType} />
             </a>
           ))
         }

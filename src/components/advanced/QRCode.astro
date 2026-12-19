@@ -1,24 +1,20 @@
 ---
-export interface Props extends astroHTML.JSX.HTMLAttributes {
+import type { HTMLAttributes } from 'astro/types'
+import { renderSVG } from 'uqr'
+
+export interface Props extends HTMLAttributes<'div'> {
   content?: string
 }
-import config from '@/site-config'
 
 const { content, class: className, ...props } = Astro.props
+const url = content ?? new URL(Astro.url.pathname, Astro.site).href
 ---
 
-<div id='qrcode-container' class={className} {...props}></div>
-
-<script is:inline src={`${config.npmCDN}/qrcodejs/qrcode.min.js`}></script>
-<script is:inline define:vars={{ content }}>
-  const renderContent = content ?? window.location.href
-  // Load qrcode
-  function loadqrcode(qrcodeContainer) {
-    if (!qrcodeContainer) throw new Error('qrcode container not found')
-    if (qrcodeContainer.innerHTML !== '') return
-    new QRCode(qrcodeContainer, renderContent)
-  }
-  const qrcodeContainer = document.getElementById('qrcode-container')
-  if (!qrcodeContainer) throw new Error('qrcode container not found')
-  loadqrcode(qrcodeContainer)
-</script>
+<div
+  id='qrcode-container'
+  class={className}
+  role='img'
+  aria-label={url}
+  {...props}
+  set:html={renderSVG(url, { border: 4, ecc: 'M', pixelSize: 4 })}
+/>

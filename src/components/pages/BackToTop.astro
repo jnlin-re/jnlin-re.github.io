@@ -5,7 +5,9 @@ const { header: headerName, content: contentName, needPercent = true } = Astro.p
 ---
 
 <button
-  aria-label='Back to Top'
+  data-pagefind-ignore
+  aria-label={Astro.currentLocale === 'en' ? 'Back to top' : '回到顶部'}
+  disabled
   class='z-90 group fixed bottom-8 end-4 flex h-10 w-10 translate-y-28 items-center justify-center rounded-full border-2 border-transparent bg-muted text-muted-foreground opacity-0 transition-all duration-300 hover:border-border/75 data-[show=true]:translate-y-0 data-[show=true]:opacity-100 sm:end-8 sm:h-12 sm:w-12'
   data-show='false'
   id='to-top-btn'
@@ -13,7 +15,7 @@ const { header: headerName, content: contentName, needPercent = true } = Astro.p
   <div
     class='absolute bottom-0 end-0 start-0 top-0 flex items-center justify-center transition-opacity group-hover:opacity-0 group-[.ended]:opacity-0'
   >
-    <span class='text'>10</span>
+    <span class='text'>0</span>
     <span class='text-xs'>%</span>
   </div>
   <Icon
@@ -28,83 +30,33 @@ const { header: headerName, content: contentName, needPercent = true } = Astro.p
   const targetHeader = document.getElementById(headerName)
   const articleElement = document.getElementById(contentName)
 
-  // scroll to top
-  function callback(entries) {
-    entries.forEach((entry) => {
-      // only show the scroll to top button when the heading is out of view
-      scrollBtn.dataset.show = (!entry.isIntersecting).toString()
-    })
-  }
-  scrollBtn.addEventListener('click', () => {
-    document.documentElement.scrollTo({ behavior: 'smooth', top: 0 })
-  })
-  if (targetHeader) {
-    const observer = new IntersectionObserver(callback)
-    observer.observe(targetHeader)
-  } else {
-    console.error(`Element with ID ${headerName} not found.`)
-  }
+  scrollBtn.addEventListener('click', () => window.scrollTo({ top: 0 }))
+  new IntersectionObserver(([entry]) => {
+    const visible = entry.boundingClientRect.bottom <= 0
+    scrollBtn.disabled = !visible
+    scrollBtn.dataset.show = String(visible)
+  }).observe(targetHeader)
 
   if (needPercent) {
-    // scroll percentage
-    let scrollHeight = articleElement.scrollHeight // total height
-    let articleTop = articleElement.offsetTop // article top
-    const clientHeight = document.documentElement.clientHeight // client height
-
-    function recalculateHeights() {
-      scrollHeight = articleElement.scrollHeight
-      articleTop = articleElement.offsetTop
-    }
-
-    const images = articleElement.querySelectorAll('img')
-    let loadedImagesCount = 0
-    const totalImages = images.length
-
-    if (totalImages > 0) {
-      images.forEach((img) => {
-        if (img.complete) {
-          loadedImagesCount++
-        } else {
-          img.addEventListener('load', () => {
-            loadedImagesCount++
-            if (loadedImagesCount === totalImages) {
-              recalculateHeights()
-            }
-          })
-          img.addEventListener('error', () => {
-            loadedImagesCount++
-            if (loadedImagesCount === totalImages) {
-              recalculateHeights()
-            }
-          })
-        }
-      })
-      if (loadedImagesCount === totalImages) {
-        recalculateHeights()
+    let frame
+    function updateProgress() {
+      frame = undefined
+      const { top, height } = articleElement.getBoundingClientRect()
+      const range = Math.max(height - document.documentElement.clientHeight, 1)
+      const percent = Math.max(0, Math.min(100, Math.round(-top / range * 100)))
+      if (scrollPercentEl.textContent !== String(percent)) {
+        scrollPercentEl.textContent = String(percent)
+        scrollBtn.classList.toggle('ended', percent === 100)
       }
     }
-
-    function calculateScrollPercent() {
-      const scrollTop = document.documentElement.scrollTop || document.body.scrollTop
-      if (scrollTop < articleTop) return
-      
-      const scrollableHeight = Math.max(scrollHeight - clientHeight, 1)
-      const scrolledAmount = scrollTop - articleTop
-      
-      const percent = Math.round((scrolledAmount / scrollableHeight) * 100)
-      return Math.max(0, Math.min(100, percent))
+    function scheduleUpdate() {
+      frame ??= requestAnimationFrame(updateProgress)
     }
-
-    document.addEventListener('scroll', () => {
-      const scrollPercent = calculateScrollPercent()
-      if (scrollPercent === undefined) return
-      scrollPercentEl.innerText = scrollPercent.toString()
-
-      // If percent is 100, percent won't need to show
-      scrollBtn.classList.toggle('ended', scrollPercent >= 100)
-    })
-
-    window.addEventListener('resize', recalculateHeights)
+    const observer = new ResizeObserver(scheduleUpdate)
+    observer.observe(articleElement)
+    observer.observe(targetHeader)
+    window.addEventListener('scroll', scheduleUpdate, { passive: true })
+    window.addEventListener('resize', scheduleUpdate)
   } else {
     scrollBtn.classList.add('ended')
   }

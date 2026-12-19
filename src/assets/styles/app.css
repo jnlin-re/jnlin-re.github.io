@@ -21,6 +21,7 @@
 @font-face {
   font-family: 'Satoshi';
   src: url('/fonts/Satoshi-Variable.ttf');
+  unicode-range: U+0000-024F, U+0300-036F, U+1E00-1EFF;
   font-style: normal;
   font-display: fallback;
 }
@@ -28,6 +29,7 @@
 @font-face {
   font-family: 'Satoshi';
   src: url('/fonts/Satoshi-VariableItalic.ttf');
+  unicode-range: U+0000-024F, U+0300-036F, U+1E00-1EFF;
   font-style: italic;
   font-display: fallback;
 }
@@ -35,6 +37,7 @@
 @font-face {
   font-family: 'ComicShannsMono';
   src: url('/fonts/ComicShannsMonoNerdFontPropo-Regular.otf');
+  unicode-range: U+E000-F8FF, U+F0000-FFFFD, U+100000-10FFFD;
   font-style: italic;
   font-display: fallback;
 }

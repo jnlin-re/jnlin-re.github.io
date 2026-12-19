@@ -39,6 +39,7 @@ function getLocalizedUrl(locale: string | undefined, path: string) {
 ---
 
 <header-component
+  data-pagefind-ignore
   class='group sticky top-4 z-30 mb-12 flex items-center justify-between rounded-xl border border-transparent max-sm:py-1 sm:rounded-2xl [&.not-top]:border-border [&.not-top]:bg-background/60 [&.not-top]:px-1.5 [&.not-top]:backdrop-blur-md dark:[&.not-top]:bg-muted/60'
 >
   <!-- <div
@@ -57,13 +58,14 @@ function getLocalizedUrl(locale: string | undefined, path: string) {
 
   <div class='flex items-center gap-x-2'>
     {/* Menu links */}
-    <div
+    <nav
       id='headerExpandConetent'
-      class='end-0 start-0 top-12 grid border border-transparent group-[.not-top]:rounded-xl group-[.expanded]:opacity-100 dark:group-[.expanded.not-top]:bg-muted/60 max-md:absolute max-md:opacity-0 max-md:pointer-events-none max-md:group-[.expanded]:pointer-events-auto max-md:group-[.not-top]:border-border max-md:group-[.expanded.not-top]:bg-background/60 max-md:group-[.expanded.not-top]:backdrop-blur-md max-md:group-[.not-top]:px-4 max-md:group-[.not-top]:py-2 md:grid-rows-1'
+      aria-label={Astro.currentLocale === 'en' ? 'Main' : '主导航'}
+      class='end-0 start-0 top-12 grid max-md:absolute max-md:overflow-y-auto max-md:overscroll-contain max-md:rounded-xl max-md:border max-md:bg-background max-md:px-4 max-md:py-2 max-md:shadow-lg md:grid-rows-1'
     >
       <div class='flex flex-col items-center justify-center md:flex-row'>
         {
-          (config.header?.menu || []).map((item: any) => {
+          (config.header?.menu || []).map((item) => {
             const isBlogMenu = item.link === '/blog/research' || item.title === 'Blog'
             if (isBlogMenu && categories.length > 0) {
               return (
@@ -71,7 +73,6 @@ function getLocalizedUrl(locale: string | undefined, path: string) {
                   <a
                     href={getLocalizedUrl(Astro.currentLocale, item.link)}
                     class='blog-menu-link flex w-full flex-none items-center justify-end py-2 font-medium transition-none hover:text-primary md:px-3 md:justify-center'
-                    aria-label='Nav menu item'
                   >
                     {item.title}
                     <Icon name='chevron-down' class='chevron-icon ml-1 size-4 transition-transform' />
@@ -97,7 +98,6 @@ function getLocalizedUrl(locale: string | undefined, path: string) {
               <a
                 href={getLocalizedUrl(Astro.currentLocale, item.link)}
                 class='w-full flex-none grow py-2 text-right font-medium transition-none hover:text-primary md:w-fit md:px-3'
-                aria-label='Nav menu item'
               >
                 {item.title}
               </a>
@@ -115,25 +115,27 @@ function getLocalizedUrl(locale: string | undefined, path: string) {
           </a>
         </div>
       </div>
-    </div>
+    </nav>
 
     <!-- buttons -->
     <div class='z-30 flex gap-x-4 group-[.not-top]:gap-x-2' style='transition:gap 0.3s'>
-      <LanguageSwitch />
+      {Astro.url.pathname !== '/404' && <LanguageSwitch />}
       <button
         id='toggleDarkMode'
         class='group/dark box-content size-5 rounded-md border p-1.5 transition-colors hover:bg-border md:group-[.not-top]:rounded-xl'
       >
-        <span class='sr-only'>Dark Theme</span>
+        <span class='sr-only'>{Astro.currentLocale === 'en' ? 'Switch theme' : '切换主题'}</span>
         <Icon class='system size-5 group-hover/dark:text-primary' name='computer' />
         <Icon class='light hidden size-5 group-hover/dark:text-primary' name='sun' />
         <Icon class='dark hidden size-5 group-hover/dark:text-primary' name='moon' />
       </button>
       <button
         id='toggleMenu'
+        aria-expanded='false'
+        aria-controls='headerExpandConetent'
         class='rounded-md border p-1.5 transition-colors hover:bg-border md:hidden md:group-[.not-top]:rounded-xl'
       >
-        <span class='sr-only'>Menu</span>
+        <span class='sr-only'>{Astro.currentLocale === 'en' ? 'Menu' : '菜单'}</span>
         <Icon class='size-5' name='menu' />
       </button>
     </div>
@@ -175,12 +177,36 @@ function getLocalizedUrl(locale: string | undefined, path: string) {
         // document.dispatchEvent(toggleDarkModeEvent)
         const newTheme = setTheme(undefined, true)
         darkModeBtn.dataset.theme = newTheme
-        showToast({ message: `Set theme to ${newTheme}` })
+        const labels = { light: '浅色模式', dark: '深色模式', system: '跟随系统' }
+        showToast({ message: document.documentElement.lang === 'en'
+          ? `Theme set to ${newTheme}`
+          : labels[newTheme as keyof typeof labels] })
       })
 
       // Menu
-      this.querySelector('#toggleMenu')?.addEventListener('click', () => {
-        this.classList.toggle('expanded')
+      const menuButton = this.querySelector<HTMLButtonElement>('#toggleMenu')!
+      const setMenu = (open: boolean) => {
+        this.classList.toggle('expanded', open)
+        menuButton.setAttribute('aria-expanded', String(open))
+      }
+      menuButton.addEventListener('click', (event) => {
+        const open = !this.classList.contains('expanded')
+        setMenu(open)
+        if (open && !event.detail) this.querySelector<HTMLAnchorElement>('nav a')?.focus()
+      })
+      this.addEventListener('keydown', (event) => {
+        if (event.key === 'Escape' && this.classList.contains('expanded')) {
+          setMenu(false)
+          menuButton.focus()
+        }
+      })
+      const closeOutside = (event: Event) => {
+        if (this.classList.contains('expanded') && !this.contains(event.target as Node)) setMenu(false)
+      }
+      document.addEventListener('pointerdown', closeOutside)
+      document.addEventListener('focusin', closeOutside)
+      window.matchMedia('(min-width: 768px)').addEventListener('change', () => {
+        setMenu(false)
       })
     }
   }
@@ -205,12 +231,12 @@ function getLocalizedUrl(locale: string | undefined, path: string) {
         rgba(39, 39, 42, 0.08) 0px 10px 15px -3px,
         rgba(39, 39, 42, 0.08) 0px 4px 6px -4px;
     }
-    &[data-show='false']:not(.expanded) {
+    &[data-show='false']:not(.expanded):not(:focus-within) {
       transform: translateY(-5rem);
     }
   }
 
-  @media (min-width: 800px) {
+  @media (min-width: 960px) {
     header-component.not-top {
       margin-inline: 8%;
     }
@@ -218,49 +244,19 @@ function getLocalizedUrl(locale: string | undefined, path: string) {
  
 
   /* header menu */
-  @media (max-width: 768px) {
+  @media (max-width: 767.98px) {
     #headerExpandConetent {
-      grid-template-rows: 0fr;
-      transition:
-        opacity 0.3s,
-        padding 0.3s,
-        border-color 0.15s,
-        grid-template-rows 0.3s,
-        backdrop-filter 0.15s,
-        background-color 0.15s;
-    }
-    .expanded #headerExpandConetent {
-      grid-template-rows: 1fr;
-    }
-    .expanded.not-top #headerExpandConetent {
-      box-shadow:
-        rgb(255, 255, 255) 0px 0px 0px 0px,
-        rgba(24, 24, 27, 0.08) 0px 0px 0px 1px,
-        rgba(39, 39, 42, 0.08) 0px 10px 15px -3px,
-        rgba(39, 39, 42, 0.08) 0px 4px 6px -4px;
+      max-height: calc(100vh - 5rem);
+      max-height: calc(100dvh - 5rem);
     }
 
-    /* header component after */
-    header-component #headerExpandConetent::after {
-      box-sizing: content-box;
-      content: '';
-      position: absolute;
-      inset-inline: calc(-1rem - 1px);
-      bottom: 0;
-      top: -5rem;
-      z-index: -1;
-      transition: all 0.3s;
-      visibility: hidden;
-      opacity: 0;
-      border-bottom: 1px solid transparent;
+    header-component:not(.expanded) #headerExpandConetent {
+      display: none;
     }
-    header-component:not(.not-top) #headerExpandConetent::after {
-      visibility: visible;
-      bottom: -1rem;
-      opacity: 1;
-      background-color: hsl(var(--muted) / 0.6);
-      backdrop-filter: blur(12px);
-      border-bottom-color: hsl(var(--border) / var(--tw-border-opacity, 1));
+    #headerExpandConetent a:focus-visible {
+      outline: 2px solid hsl(var(--primary));
+      outline-offset: 1px;
+      border-radius: 0.4rem;
     }
   }
 
@@ -323,7 +319,7 @@ function getLocalizedUrl(locale: string | undefined, path: string) {
   }
 
   /* Mobile dropdown adjustments */
-  @media (max-width: 768px) {
+  @media (max-width: 767.98px) {
     .menu-item-with-dropdown {
       display: flex;
       flex-direction: column;

@@ -72,6 +72,8 @@ function getLocalizedUrl(locale: string | undefined, path: string) {
           src={heroImageProps.src}
           width={heroImageProps.width}
           height={heroImageProps.height}
+          widths={[400, 768, 1200]}
+          sizes='(max-width: 767px) calc(100vw - 2rem), 540px'
         />
       )
     }
