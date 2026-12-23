@@ -1,0 +1,235 @@
+---
+import { Image } from 'astro:assets'
+import { Icon } from '@/components/user'
+import pi1Cover from '@/assets/covers/pi1-horizon.webp'
+
+interface Props {
+  lang?: 'zh' | 'en'
+}
+
+const { lang = 'zh' } = Astro.props
+const isEn = lang === 'en'
+const postHref = isEn ? '/en/blog/pi1-embodied-intelligence' : '/blog/pi1-embodied-intelligence'
+const collectionHref = isEn ? '/en/collection/embodied-ai' : '/collection/embodied-ai'
+
+const pillars = [
+  {
+    id: 'p1',
+    num: '01',
+    short: isEn ? 'Action-Native' : '动作原生预训练',
+    code: 'Qwen3-8B + Custom ViT',
+    title: isEn
+      ? 'Replacing Static VLM Adaptation with Action-Native Representations'
+      : '抛弃静态图文 VLM 套壳，从预训练起原生融合时空与动作',
+    desc: isEn
+      ? 'Static VQA pretraining drops temporal geometry and contact physics. π₁ pairs Qwen3-8B with a custom vision encoder co-trained over video, viewpoint shifts, and Flow Matching action chunks from day one.'
+      : '静态图文 VLM 缺乏连续几何与接触动力学先验。π₁ 以纯语言底座 Qwen3-8B 拼接自训视觉编码器，从预训练第一阶段起就将视频流、视角变化与 Flow Matching 动作轨迹作为平权模态共同训练。'
+  },
+  {
+    id: 'p2',
+    num: '02',
+    short: isEn ? 'MoT Async' : 'MoT 异步闭环',
+    code: '1–2s Slow ↔ 50Hz Fast',
+    title: isEn
+      ? 'Shared KV Cache + Explicit Text Memory for Dual-Timescale Control'
+      : '共享 KV Cache 与显式文本记忆，弥合高低频控制鸿沟',
+    desc: isEn
+      ? 'The 8B backbone runs a 1–2s slow loop maintaining subgoals and explicit text memory inside a shared KV cache, while the fast Generation Expert streams 50Hz chunks every ~250ms with zero stall.'
+      : '8B 理解基座以 1–2 秒慢循环维持子目标与显式文本记忆（化解长程遮挡下的部分可观测性），写入共享 KV Cache；独立权重的生成专家每 ~250ms 交叉读取输出 50Hz 连续轨迹。'
+  },
+  {
+    id: 'p3',
+    num: '03',
+    short: isEn ? 'Implicit WAM' : '隐式世界模型',
+    code: 'Frozen Video VAE',
+    title: isEn
+      ? 'Train-Time Video VAE Co-Prediction, Zero-Overhead Inference'
+      : '训练期联合视频 VAE 流匹配，推理期零搜索一步直出',
+    desc: isEn
+      ? 'During training, the Generation Expert co-predicts continuous actions and frozen Video VAE future latents via Flow Matching, embedding contact physics while bypassing video generation at deployment.'
+      : '生成专家在训练期用同一流匹配速度场损失同时预测动作块与冻结 Video VAE 编码的未来视频潜变量，倒逼网络内化物理规律；推理期卸载视频分支，免去显式世界模型百次 MPC 采样开销。'
+  },
+  {
+    id: 'p4',
+    num: '04',
+    short: isEn ? 'Value × RL' : '价值专家 × RL',
+    code: 'A = Q − V → High-Adv',
+    title: isEn
+      ? 'Advantage Conditioning (RECAP): Stable Offline RL for Flow Matching'
+      : 'RECAP 优势条件化：优雅绕开流匹配策略梯度 ODE 陷阱',
+    desc: isEn
+      ? 'A dedicated Value Expert scores teleop, autonomous rollouts, and failure recoveries to compute A = Q − V and condition Flow Matching—complementing NVIDIA GR00T simulation RL.'
+      : '独立价值专家在遥操作、自主试错与失败恢复数据上评估分布式 V/Q 并计算优势 A = Q − V，作为条件信号注入流匹配训练，推理期直接锁定高优势，与 NVIDIA GR00T 仿真在线 RL 形成双线互补。'
+  }
+]
+---
+
+<div
+  class='group/note relative overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all duration-300 hover:border-primary/40 hover:shadow-md'
+  data-home-embodied
+>
+  <!-- Watercolor Cover Banner -->
+  <a
+    href={postHref}
+    class='relative block aspect-[21/9] w-full overflow-hidden border-b border-border/70 bg-muted/40 sm:aspect-[24/9]'
+    aria-label={isEn ? 'Read π1 Embodied AI Deep Dive' : '阅读 π1 具身智能深度研读'}
+  >
+    <Image
+      src={pi1Cover}
+      width={1200}
+      height={520}
+      alt={
+        isEn
+          ? 'Watercolor illustration of a humanoid robot pouring tea with luminous trajectory arcs overlooking misty twilight mountains'
+          : '暮色山谷木屋中，双臂人形机器人倒茶并伴随柔和光弧未来轨迹的水彩插画'
+      }
+      class='h-full w-full object-cover object-[center_42%] transition-transform duration-700 ease-out group-hover/note:scale-[1.03]'
+      loading='eager'
+    />
+    <div class='pointer-events-none absolute inset-0 bg-gradient-to-t from-black/72 via-black/22 to-transparent'></div>
+    <div class='pointer-events-none absolute inset-x-0 top-0 flex flex-wrap items-center justify-between gap-2 p-3.5 sm:p-4'>
+      <span class='inline-flex items-center gap-1.5 rounded-full border border-white/25 bg-black/45 px-2.5 py-0.5 font-mono text-[11px] font-medium text-white backdrop-blur-md'>
+        <span class='size-1.5 rounded-full bg-emerald-300'></span>
+        {isEn ? 'Embodied Thinking · Note #01' : '具身认知专题 · 研读笔记 #01'}
+      </span>
+      <span class='rounded-full border border-white/25 bg-black/45 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-amber-200 backdrop-blur-md'>
+        50% Horizon: 39s → 6m 53s (~10×)
+      </span>
+    </div>
+    <div class='pointer-events-none absolute inset-x-0 bottom-0 p-4 sm:px-5 sm:pb-4'>
+      <p class='m-0 font-mono text-[11px] font-medium text-white/80'>
+        2026.12.21 · Physical Intelligence π₁ · VLA · WAM · Flow-RL
+      </p>
+      <h3 class='mt-1 text-base font-semibold leading-snug text-white drop-shadow-sm sm:text-lg'>
+        {
+          isEn
+            ? 'Long-Horizon Embodied Intelligence via π₁: Action-Native Pretraining, MoT Async Control & Advantage-Conditioned RL'
+            : '从 π₁ 看具身智能的长程跃迁：动作原生预训练、MoT 异步架构与优势条件化强化学习'
+        }
+      </h3>
+    </div>
+  </a>
+
+  <!-- Card Body -->
+  <div class='flex flex-col gap-4 p-5'>
+    <p class='m-0 text-sm leading-relaxed text-muted-foreground'>
+      {
+        isEn
+          ? 'Synthesizing my ongoing reflection on embodied intelligence and World Action Models (WAM): how π₁ replaces static VLM adaptation with Qwen3-8B action-native pretraining, bridges 1–2s reasoning to 50Hz control via MoT shared KV cache, internalizes physics via video VAE flow matching, and scales beyond imitation with a Value Expert.'
+          : '围绕我对具身智能与世界动作模型（WAM）的思考复盘：系统拆解 π₁ 如何抛弃静态 VLM 套壳、用 MoT 共享 KV Cache + 显式文本记忆打通双频异步闭环、借视频 VAE 联合流匹配构建零推理开销隐式世界模型，并用价值专家优势条件化突破模仿学习上限。'
+      }
+    </p>
+
+    <!-- Interactive 4-Pillar Switcher right on Homepage -->
+    <div class='flex flex-col gap-2.5' data-home-pillar-tabs>
+      <div
+        class='grid grid-cols-2 gap-1.5 sm:grid-cols-4'
+        role='tablist'
+        aria-label={isEn ? 'Four core pillars of π1' : 'π1 四大核心支柱预览'}
+      >
+        {
+          pillars.map((p, idx) => (
+            <button
+              type='button'
+              role='tab'
+              aria-selected={idx === 0 ? 'true' : 'false'}
+              data-home-tab={p.id}
+              class='flex flex-col items-start gap-0.5 rounded-xl border border-border bg-muted/40 px-3 py-2 text-left transition-all hover:border-primary/35 hover:bg-muted/70 aria-selected:border-primary/50 aria-selected:bg-primary/12 aria-selected:shadow-sm'
+            >
+              <span class='font-mono text-[10px] font-bold text-primary'>{p.num}</span>
+              <span class='text-xs font-semibold text-foreground'>{p.short}</span>
+            </button>
+          ))
+        }
+      </div>
+
+      {
+        pillars.map((p, idx) => (
+          <div
+            role='tabpanel'
+            data-home-panel={p.id}
+            hidden={idx !== 0}
+            class='rounded-xl border border-dashed border-primary/30 bg-muted/30 px-4 py-3 text-xs leading-relaxed text-muted-foreground sm:text-[13px]'
+          >
+            <div class='mb-1 flex flex-wrap items-center justify-between gap-2'>
+              <span class='font-semibold text-foreground'>{p.title}</span>
+              <span class='rounded-full bg-primary/12 px-2 py-0.5 font-mono text-[10px] font-semibold text-primary'>
+                {p.code}
+              </span>
+            </div>
+            <p class='m-0'>{p.desc}</p>
+          </div>
+        ))
+      }
+    </div>
+
+    <!-- Action Bar -->
+    <div class='flex flex-wrap items-center justify-between gap-2.5 border-t border-border/60 pt-3'>
+      <div class='flex flex-wrap items-center gap-2'>
+        <a
+          href={postHref}
+          class='inline-flex items-center gap-1.5 rounded-lg border border-primary/45 bg-primary px-3.5 py-1.5 text-xs font-semibold text-primary-foreground shadow-sm transition-all hover:opacity-92 hover:shadow'
+        >
+          <Icon name='document' class='size-3.5' />
+          {isEn ? 'Read Full Interactive Note →' : '进入完整交互研读（含架构图与模拟器） →'}
+        </a>
+        <a
+          href={`${postHref}#mot-architecture`}
+          class='inline-flex items-center gap-1 rounded-lg border border-border bg-muted/55 px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground'
+        >
+          {isEn ? 'MoT Diagram' : 'MoT 架构图'}
+        </a>
+        <a
+          href={`${postHref}#async-simulator`}
+          class='inline-flex items-center gap-1 rounded-lg border border-border bg-muted/55 px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground'
+        >
+          {isEn ? 'Async Sim' : '双频模拟器'}
+        </a>
+        <a
+          href={`${postHref}#route-atlas`}
+          class='inline-flex items-center gap-1 rounded-lg border border-border bg-muted/55 px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground'
+        >
+          {isEn ? '2026 Atlas' : '2026 路线图谱'}
+        </a>
+      </div>
+
+      <a
+        href={collectionHref}
+        class='font-mono text-xs text-muted-foreground transition-colors hover:text-primary'
+      >
+        {isEn ? 'Embodied AI Collection →' : '具身智能合集 →'}
+      </a>
+    </div>
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-home-pillar-tabs]').forEach((root) => {
+    if (root.dataset.bound === 'true') return
+    root.dataset.bound = 'true'
+    const tabs = [...root.querySelectorAll<HTMLButtonElement>('[data-home-tab]')]
+    const panels = [...root.querySelectorAll<HTMLElement>('[data-home-panel]')]
+
+    const activate = (id: string) => {
+      tabs.forEach((tab) => {
+        const active = tab.dataset.homeTab === id
+        tab.setAttribute('aria-selected', String(active))
+      })
+      panels.forEach((panel) => {
+        panel.hidden = panel.dataset.homePanel !== id
+      })
+    }
+
+    tabs.forEach((tab, idx) => {
+      tab.addEventListener('click', () => activate(tab.dataset.homeTab || 'p1'))
+      tab.addEventListener('keydown', (e) => {
+        if (e.key !== 'ArrowRight' && e.key !== 'ArrowLeft') return
+        e.preventDefault()
+        const dir = e.key === 'ArrowRight' ? 1 : -1
+        const next = tabs[(idx + dir + tabs.length) % tabs.length]
+        activate(next.dataset.homeTab || 'p1')
+        next.focus()
+      })
+    })
+  })
+</script>

@@ -1,0 +1,405 @@
+---
+interface Props {
+  lang?: 'zh' | 'en'
+}
+
+const { lang = 'zh' } = Astro.props
+const isEn = lang === 'en'
+---
+
+<div
+  id='mot-architecture'
+  class='not-prose my-7 scroll-mt-24 rounded-2xl border border-border bg-card/90 p-5 shadow-sm transition-colors sm:p-6'
+  data-pi1-mot
+  data-lang={lang}
+>
+  <div class='mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-3.5'>
+    <div class='flex flex-col gap-0.5'>
+      <span class='font-mono text-[11px] font-semibold uppercase tracking-wider text-primary'>
+        Interactive Architecture · Click Modules &amp; Switch Lifecycle
+      </span>
+      <h4 class='m-0 text-sm font-semibold text-foreground sm:text-base'>
+        {
+          isEn
+            ? 'π₁ MoT Explorer: Switch Train-Time vs. Inference-Time Dataflow'
+            : 'π₁ MoT 交互架构图：切换「训练期 / 推理期」查看分支激活与卸载状态'
+        }
+      </h4>
+    </div>
+
+    <div
+      class='inline-flex items-center gap-1 rounded-full border border-border bg-muted/60 p-1'
+      role='group'
+      aria-label={isEn ? 'Lifecycle mode' : '运行阶段切换'}
+    >
+      <button
+        type='button'
+        data-mot-mode='train'
+        aria-pressed='true'
+        class='rounded-full px-3 py-1 text-xs font-medium transition-all aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:shadow-sm'
+      >
+        {isEn ? 'Train-Time' : '训练期 Train'}
+      </button>
+      <button
+        type='button'
+        data-mot-mode='inference'
+        aria-pressed='false'
+        class='rounded-full px-3 py-1 text-xs font-medium text-muted-foreground transition-all hover:text-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:shadow-sm'
+      >
+        {isEn ? 'Inference-Time' : '推理期 Inference'}
+      </button>
+    </div>
+  </div>
+
+  <div class='overflow-x-auto pb-1'>
+    <svg
+      class='mot-svg block w-full min-w-[650px] select-none'
+      data-mot-svg
+      data-mode='train'
+      viewBox='0 0 820 390'
+      role='img'
+      aria-label='π1 Mixture-of-Transformers interactive architecture diagram'
+    >
+      <defs>
+        <marker id='norin-arrow-primary' viewBox='0 0 10 10' refX='8' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'>
+          <path d='M 0 1.5 L 9 5 L 0 8.5 z' fill='hsl(var(--primary))'></path>
+        </marker>
+        <marker id='norin-arrow-amber' viewBox='0 0 10 10' refX='8' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'>
+          <path d='M 0 1.5 L 9 5 L 0 8.5 z' fill='#d97706'></path>
+        </marker>
+        <marker id='norin-arrow-rose' viewBox='0 0 10 10' refX='8' refY='5' markerWidth='6' markerHeight='6' orient='auto-start-reverse'>
+          <path d='M 0 1.5 L 9 5 L 0 8.5 z' fill='#e11d48'></path>
+        </marker>
+      </defs>
+
+      <!-- Slow & Fast Zones -->
+      <rect x='12' y='14' width='246' height='360' rx='16' fill='hsl(var(--muted) / 0.48)' stroke='hsl(var(--border))' stroke-dasharray='4 4'></rect>
+      <text x='28' y='36' fill='hsl(var(--muted-foreground))' font-family='ui-monospace, Consolas, monospace' font-size='10.5' font-weight='700'>
+        SLOW LOOP · 1–2s CADENCE
+      </text>
+
+      <rect x='404' y='14' width='404' height='360' rx='16' fill='hsl(var(--muted) / 0.34)' stroke='hsl(var(--border))' stroke-dasharray='4 4'></rect>
+      <text x='420' y='36' fill='hsl(var(--primary))' font-family='ui-monospace, Consolas, monospace' font-size='10.5' font-weight='700'>
+        FAST EXPERT · ~250ms &amp; TRAIN-TIME SUPERVISION
+      </text>
+
+      <!-- Animated Flow Lines -->
+      <path class='mot-flow mot-slow' d='M 244 132 L 284 132' stroke='hsl(var(--primary))' stroke-width='2.2' marker-end='url(#norin-arrow-primary)'></path>
+      <path class='mot-flow mot-slow' d='M 135 256 L 135 206' stroke='#d97706' stroke-width='2' marker-end='url(#norin-arrow-amber)'></path>
+      <path class='mot-flow mot-fast' d='M 380 120 L 424 120' stroke='hsl(var(--primary))' stroke-width='2.4' marker-end='url(#norin-arrow-primary)'></path>
+      <path class='mot-flow mot-fast' d='M 604 92 L 650 92' stroke='hsl(var(--primary))' stroke-width='2.4' marker-end='url(#norin-arrow-primary)'></path>
+
+      <!-- Train-only flows -->
+      <g class='mot-train-only'>
+        <path class='mot-flow mot-mid' d='M 332 232 L 332 292 L 424 292' stroke='#e11d48' stroke-width='2' marker-end='url(#norin-arrow-rose)'></path>
+        <path class='mot-flow mot-mid' d='M 604 152 L 650 152' stroke='#d97706' stroke-width='2.2' marker-end='url(#norin-arrow-amber)'></path>
+        <path class='mot-flow mot-mid' d='M 514 246 L 514 190' stroke='#e11d48' stroke-width='2.2' marker-end='url(#norin-arrow-rose)'></path>
+        <rect x='446' y='205' width='136' height='22' rx='11' fill='hsl(var(--card))' stroke='#e11d48' stroke-width='1.2'></rect>
+        <text x='514' y='219.5' text-anchor='middle' fill='#e11d48' font-family='ui-monospace, Consolas, monospace' font-size='9.5' font-weight='700'>
+          Adv: A = Q - V
+        </text>
+      </g>
+
+      <!-- Inference-only Locked High-Advantage Badge -->
+      <g class='mot-infer-badge'>
+        <rect x='436' y='201' width='156' height='26' rx='13' fill='hsl(var(--primary) / 0.16)' stroke='hsl(var(--primary))' stroke-width='1.4'></rect>
+        <text x='514' y='217.5' text-anchor='middle' fill='hsl(var(--primary))' font-family='ui-monospace, Consolas, monospace' font-size='9.5' font-weight='700'>
+          Cond: High Advantage ★
+        </text>
+      </g>
+
+      <!-- Node 1: Understanding Backbone -->
+      <g class='mot-node is-selected' data-mot-node='backbone' tabindex='0' role='button'>
+        <rect class='mot-box' x='26' y='58' width='218' height='142' rx='14' fill='hsl(var(--card))' stroke='hsl(var(--primary))' stroke-width='2'></rect>
+        <rect x='38' y='70' width='96' height='20' rx='10' fill='hsl(var(--primary) / 0.14)'></rect>
+        <text x='86' y='83.5' text-anchor='middle' fill='hsl(var(--primary))' font-family='ui-monospace, Consolas, monospace' font-size='9.5' font-weight='700'>BACKBONE · 8B</text>
+        <text x='38' y='114' fill='hsl(var(--foreground))' font-size='13.5' font-weight='700'>Understanding VLM</text>
+        <text x='38' y='134' fill='hsl(var(--muted-foreground))' font-size='11'>Qwen3-8B + Custom ViT</text>
+        <text x='38' y='156' fill='hsl(var(--muted-foreground))' font-size='10.5'>• Action-Native Pretraining</text>
+        <text x='38' y='174' fill='hsl(var(--muted-foreground))' font-size='10.5'>• Task Planning &amp; Subgoals</text>
+      </g>
+
+      <!-- Node 2: Explicit Text Memory -->
+      <g class='mot-node' data-mot-node='memory' tabindex='0' role='button'>
+        <rect class='mot-box' x='26' y='256' width='218' height='100' rx='14' fill='hsl(var(--card))' stroke='#d97706' stroke-width='1.6'></rect>
+        <rect x='38' y='268' width='112' height='19' rx='9.5' fill='rgba(217, 119, 6, 0.14)'></rect>
+        <text x='94' y='281' text-anchor='middle' fill='#d97706' font-family='ui-monospace, Consolas, monospace' font-size='9' font-weight='700'>NON-MARKOVIAN</text>
+        <text x='38' y='308' fill='hsl(var(--foreground))' font-size='13' font-weight='700'>Explicit Text Memory</text>
+        <text x='38' y='327' fill='hsl(var(--muted-foreground))' font-size='10.5'>Running Plan &amp; Object States</text>
+        <text x='38' y='343' fill='hsl(var(--muted-foreground))' font-size='10'>(Solves Partial Observability)</text>
+      </g>
+
+      <!-- Node 3: Shared KV Cache -->
+      <g class='mot-node' data-mot-node='kvcache' tabindex='0' role='button'>
+        <rect class='mot-box' x='284' y='62' width='96' height='170' rx='14' fill='hsl(var(--primary) / 0.12)' stroke='hsl(var(--primary))' stroke-width='1.8'></rect>
+        <text x='332' y='102' text-anchor='middle' fill='hsl(var(--primary))' font-family='ui-monospace, Consolas, monospace' font-size='10.5' font-weight='700'>SHARED</text>
+        <text x='332' y='122' text-anchor='middle' fill='hsl(var(--foreground))' font-family='ui-monospace, Consolas, monospace' font-size='14' font-weight='700'>KV</text>
+        <text x='332' y='141' text-anchor='middle' fill='hsl(var(--foreground))' font-family='ui-monospace, Consolas, monospace' font-size='14' font-weight='700'>CACHE</text>
+        <line x1='302' y1='158' x2='362' y2='158' stroke='hsl(var(--border))' stroke-width='1'></line>
+        <text x='332' y='177' text-anchor='middle' fill='hsl(var(--muted-foreground))' font-size='9.5'>Compressed</text>
+        <text x='332' y='191' text-anchor='middle' fill='hsl(var(--muted-foreground))' font-size='9.5'>Intent &amp; Scene</text>
+        <text x='332' y='205' text-anchor='middle' fill='hsl(var(--muted-foreground))' font-size='9.5'>Context</text>
+      </g>
+
+      <!-- Node 4: Generation Expert -->
+      <g class='mot-node' data-mot-node='gen' tabindex='0' role='button'>
+        <rect class='mot-box' x='424' y='58' width='180' height='128' rx='14' fill='hsl(var(--card))' stroke='hsl(var(--primary))' stroke-width='1.8'></rect>
+        <rect x='436' y='70' width='106' height='19' rx='9.5' fill='hsl(var(--primary) / 0.14)'></rect>
+        <text x='489' y='83' text-anchor='middle' fill='hsl(var(--primary))' font-family='ui-monospace, Consolas, monospace' font-size='9' font-weight='700'>FLOW MATCHING</text>
+        <text x='436' y='111' fill='hsl(var(--foreground))' font-size='13.5' font-weight='700'>Generation Expert</text>
+        <text x='436' y='131' fill='hsl(var(--muted-foreground))' font-size='10.5'>Continuous Velocity Field</text>
+        <text x='436' y='150' fill='hsl(var(--muted-foreground))' font-size='10.5'>Cross-attends KV Cache</text>
+        <text x='436' y='168' fill='hsl(var(--primary))' font-family='ui-monospace, Consolas, monospace' font-size='10' font-weight='600'>~250ms chunks → 50Hz</text>
+      </g>
+
+      <!-- Output A: Continuous Actions -->
+      <g class='mot-node' data-mot-node='gen' tabindex='0' role='button'>
+        <rect class='mot-box' x='654' y='58' width='142' height='62' rx='12' fill='hsl(var(--primary) / 0.14)' stroke='hsl(var(--primary))' stroke-width='1.6'></rect>
+        <text x='725' y='84' text-anchor='middle' fill='hsl(var(--foreground))' font-size='11.5' font-weight='700'>Action Chunks a'</text>
+        <text x='725' y='103' text-anchor='middle' fill='hsl(var(--primary))' font-family='ui-monospace, Consolas, monospace' font-size='9.5'>50Hz Motor Control</text>
+      </g>
+
+      <!-- Output B: Video VAE Latents (Train-Only) -->
+      <g class='mot-node mot-train-only' data-mot-node='video' tabindex='0' role='button'>
+        <rect class='mot-box' x='654' y='128' width='142' height='64' rx='12' fill='hsl(var(--card))' stroke='#d97706' stroke-width='1.6' stroke-dasharray='4 3'></rect>
+        <text x='725' y='153' text-anchor='middle' fill='hsl(var(--foreground))' font-size='11.5' font-weight='700'>Video Latents I'</text>
+        <text x='725' y='172' text-anchor='middle' fill='#d97706' font-family='ui-monospace, Consolas, monospace' font-size='9'>Frozen VAE · Train Only</text>
+      </g>
+
+      <!-- Node 5: Value Expert (Train-Only) -->
+      <g class='mot-node mot-train-only' data-mot-node='value' tabindex='0' role='button'>
+        <rect class='mot-box' x='424' y='246' width='372' height='110' rx='14' fill='hsl(var(--card))' stroke='#e11d48' stroke-width='1.8'></rect>
+        <rect x='438' y='258' width='134' height='19' rx='9.5' fill='rgba(225, 29, 72, 0.14)'></rect>
+        <text x='505' y='271' text-anchor='middle' fill='#e11d48' font-family='ui-monospace, Consolas, monospace' font-size='9' font-weight='700'>RECAP / OFFLINE RL</text>
+        <text x='438' y='298' fill='hsl(var(--foreground))' font-size='13.5' font-weight='700'>Value Expert (Distributional V &amp; Q)</text>
+        <text x='438' y='319' fill='hsl(var(--muted-foreground))' font-size='10.2'>Scores teleop, rollouts &amp; failures via V(o, l), Q(o, l, a)</text>
+        <text x='438' y='338' fill='#e11d48' font-family='ui-monospace, Consolas, monospace' font-size='9.5'>Bypassed at inference → Zero extra test-time search latency</text>
+      </g>
+    </svg>
+  </div>
+
+  <div
+    data-mot-inspector
+    aria-live='polite'
+    class='mt-4 rounded-xl border border-border bg-muted/35 p-4 text-sm leading-relaxed'
+  >
+    <div class='mb-1.5 flex flex-wrap items-center justify-between gap-2'>
+      <span data-mot-title class='font-semibold text-foreground'>
+        {isEn ? 'Qwen3-8B + Custom Vision Encoder (Action-Native)' : 'Qwen3-8B + 自训视觉编码器（动作原生预训练）'}
+      </span>
+      <span data-mot-tag class='rounded-full bg-primary/15 px-2.5 py-0.5 font-mono text-[11px] font-semibold text-primary'>
+        {isEn ? 'Backbone · Slow Loop (1–2s)' : '理解基座 · 慢循环 (1–2s)'}
+      </span>
+    </div>
+    <p data-mot-body class='m-0 text-xs leading-relaxed text-muted-foreground sm:text-sm'>
+      {
+        isEn
+          ? 'Replaces off-the-shelf static-image VLMs by co-training Qwen3-8B with a custom vision encoder over text, video, viewpoint motion, and continuous robot actions from day one.'
+          : '抛弃静态图文现成 VLM，从预训练起步就把文本、图像、连续视频、视角变化与机器人动作作为平权模态联合训练，每 1–2 秒运行一次负责高层规划与子目标拆解。'
+      }
+    </p>
+    <p data-mot-hint class='mb-0 mt-2.5 border-t border-dashed border-border pt-2 text-xs font-medium text-primary'>
+      {
+        isEn
+          ? 'Train-time: Absorbs joint multimodal gradients across video dynamics, language, and continuous control.'
+          : '训练态：接收动作与视频联合梯度，建立扎实的时空与接触动力学表征。'
+      }
+    </p>
+  </div>
+</div>
+
+<style>
+  .mot-flow {
+    fill: none;
+    stroke-linecap: round;
+    transition: opacity 0.3s ease;
+  }
+  .mot-slow {
+    stroke-dasharray: 7 7;
+    animation: norinFlowDash 2.8s linear infinite;
+  }
+  .mot-mid {
+    stroke-dasharray: 6 6;
+    animation: norinFlowDash 1.4s linear infinite;
+  }
+  .mot-fast {
+    stroke-dasharray: 5 5;
+    animation: norinFlowDash 0.72s linear infinite;
+  }
+  @keyframes norinFlowDash {
+    to {
+      stroke-dashoffset: -24;
+    }
+  }
+  .mot-node {
+    cursor: pointer;
+    transition: opacity 0.3s ease;
+  }
+  .mot-node:hover .mot-box,
+  .mot-node.is-selected .mot-box {
+    stroke-width: 2.6px;
+    filter: drop-shadow(0 6px 14px rgba(0, 0, 0, 0.12));
+  }
+  .mot-train-only {
+    transition: opacity 0.32s ease;
+  }
+  .mot-infer-badge {
+    opacity: 0;
+    transition: opacity 0.32s ease;
+    pointer-events: none;
+  }
+  .mot-svg[data-mode='inference'] .mot-train-only {
+    opacity: 0.25;
+  }
+  .mot-svg[data-mode='inference'] .mot-train-only .mot-flow {
+    animation-play-state: paused;
+  }
+  .mot-svg[data-mode='inference'] .mot-infer-badge {
+    opacity: 1;
+  }
+  @media (prefers-reduced-motion: reduce) {
+    .mot-slow,
+    .mot-mid,
+    .mot-fast {
+      animation: none;
+    }
+  }
+</style>
+
+<script>
+  type LangKey = 'zh' | 'en'
+  type ModeKey = 'train' | 'inference'
+  interface MotNodeSpec {
+    tag: Record<LangKey, string>
+    title: Record<LangKey, string>
+    body: Record<LangKey, string>
+    hint: Record<ModeKey, Record<LangKey, string>>
+  }
+
+  const motSpecs: Record<string, MotNodeSpec> = {
+    backbone: {
+      tag: { zh: '理解基座 · 慢循环 (1–2s)', en: 'Backbone · Slow Loop (1–2s)' },
+      title: { zh: 'Qwen3-8B + 自训视觉编码器（动作原生预训练）', en: 'Qwen3-8B + Custom Vision Encoder (Action-Native)' },
+      body: {
+        zh: '抛弃静态图文现成 VLM，从预训练起步就把文本、图像、连续视频、视角变化与机器人动作作为平权模态联合训练，每 1–2 秒运行一次负责高层规划与子目标拆解。',
+        en: 'Replaces off-the-shelf static-image VLMs by co-training Qwen3-8B with a custom vision encoder over text, video, viewpoint motion, and continuous robot actions from day one.'
+      },
+      hint: {
+        train: { zh: '训练态：接收动作与视频联合梯度，建立扎实的时空与接触动力学表征。', en: 'Train-time: Absorbs joint multimodal gradients across video dynamics, language, and continuous control.' },
+        inference: { zh: '推理态：异步后台慢速更新语义计划，完全不阻塞机械臂 50Hz 实时控制。', en: 'Inference-time: Updates semantic subgoals asynchronously without stalling 50Hz motion.' }
+      }
+    },
+    memory: {
+      tag: { zh: '非马尔可夫长程关键', en: 'Non-Markovian Key' },
+      title: { zh: '显式文本记忆与运行计划（Explicit Text Memory）', en: 'Explicit Text Memory & Running Plan' },
+      body: {
+        zh: '解决 7–30 分钟长程任务“部分可观测性”的核心机制：慢循环持续维护物体位置、已完成步骤与待办子目标（如已加盐、锅铲位置），防止视野遮挡导致重复或遗漏。',
+        en: 'Resolves partial observability over 7–30 minute tasks by explicitly maintaining object states, completed steps, and active subgoals in text context even when objects leave camera view.'
+      },
+      hint: {
+        train: { zh: '训练态：将长程轨迹标注为分阶段子目标与状态记忆序列联合监督训练。', en: 'Train-time: Supervised on structured subgoal updates and object-state memory sequences.' },
+        inference: { zh: '推理态：每 1–2 秒随慢循环增量刷新，并通过 KV Cache 隐式指导高频执行。', en: 'Inference-time: Incrementally refreshed every 1–2s and injected into fast control via KV cache.' }
+      }
+    },
+    kvcache: {
+      tag: { zh: '异步通信桥梁', en: 'Async Bridge' },
+      title: { zh: '共享 KV Cache（跨专家意图与场景压缩池）', en: 'Shared KV Cache (Cross-Expert Context Bridge)' },
+      body: {
+        zh: 'MoT 架构跑通高低频异步的关键枢纽：理解基座将画面解读、指令语义与显式记忆浓缩进 KV Cache，独立权重的生成专家与价值专家直接做 Cross-Attention 读取。',
+        en: 'The architectural hinge enabling async MoT: the backbone distills visual context, instructions, and memory into KV states directly attended by both Generation and Value Experts.'
+      },
+      hint: {
+        train: { zh: '训练态：同时供 Generation Expert 与 Value Expert 共享读取，统一语义空间。', en: 'Train-time: Shared simultaneously by Generation and Value Experts inside a unified semantic space.' },
+        inference: { zh: '推理态：慢循环异步写入、快循环每 ~250ms 高频读取，彻底消除双系统延迟鸿沟。', en: 'Inference-time: Written asynchronously by the slow loop and queried every ~250ms by the fast expert.' }
+      }
+    },
+    gen: {
+      tag: { zh: '流匹配生成专家 · 快循环 (~250ms)', en: 'Flow Matching · Fast Loop (~250ms)' },
+      title: { zh: 'Generation Expert（连续动作块与视频潜变量协同生成）', en: 'Generation Expert (Actions + Video Latents via Flow Matching)' },
+      body: {
+        zh: '独立 Transformer 权重，通过条件流匹配从高斯噪声沿速度场生成 50Hz 连续动作块（关节角、末端位姿、底盘速度），优雅捕捉多模态操作路径且无离散量化损失。',
+        en: 'Separate Transformer weights using Conditional Flow Matching to transform noise into smooth 50Hz continuous action chunks without quantization bottlenecks.'
+      },
+      hint: {
+        train: { zh: '训练态：以同一流匹配速度场 MSE 联合预测连续动作块 a′ 与未来视频 VAE 潜变量 I′。', en: 'Train-time: Co-predicts continuous action chunks a′ and future video VAE latents I′ via velocity-field MSE.' },
+        inference: { zh: '推理态：锁定 High Advantage 条件，关闭视频分支，单次前向高频输出流畅动作块。', en: 'Inference-time: Locks High Advantage conditioning, bypasses video generation, and streams real-time chunks.' }
+      }
+    },
+    video: {
+      tag: { zh: '隐式世界模型 · 仅训练期激活', en: 'Implicit World Model · Train-Only' },
+      title: { zh: '冻结视频 VAE 未来帧潜变量预测（Future Video Latents）', en: 'Frozen Video VAE Future Latent Prediction' },
+      body: {
+        zh: '用冻结 Video VAE 将未来画面压缩为连续潜变量 I′，由 Generation Expert 在训练期与动作联合做流匹配预测——并非串接在动作后端算 KL 散度，而是通过共享表征提供稠密物理监督。',
+        en: 'A frozen Video VAE encodes future frames into continuous latents I′, co-predicted alongside actions via Flow Matching—delivering dense physical supervision without serial KL chaining.'
+      },
+      hint: {
+        train: { zh: '训练态（激活）：倒逼模型理解物体接触、形变与动作因果，构建隐式世界模型。', en: 'Train-time (Active): Forces internal features to encode contact dynamics, friction, and causal physics.' },
+        inference: { zh: '推理态（已卸载 · 零开销）：部署时不生成视频、不做百次 MPC 搜索，单次直出动作。', en: 'Inference-time (Bypassed · Zero Cost): Skipped completely at deployment—no MPC search, single-pass actions.' }
+      }
+    },
+    value: {
+      tag: { zh: '离线强化学习 · 仅训练期打标', en: 'Offline RL · Train-Time Labeling' },
+      title: { zh: 'Value Expert（分布式价值函数与 RECAP 优势条件化）', en: 'Value Expert (Distributional V/Q & RECAP Advantage Conditioning)' },
+      body: {
+        zh: '读取基座 KV Cache，在混合质量数据（遥操作、自主试错、失败恢复、人工纠偏）上学习分布式 V(o,l) 与 Q(o,l,a)，计算优势 A = Q − V 作为条件注入流匹配训练，绕开不稳定的 ODE 策略梯度。',
+        en: 'Attends to backbone KV cache to estimate distributional V(o,l) and Q(o,l,a) across mixed-quality trajectories, injecting advantage A = Q − V as a Flow Matching conditioning signal without ODE policy gradients.'
+      },
+      hint: {
+        train: { zh: '训练态（激活）：把失败与次优自主试错转化为优势标签，让流匹配学会区分好坏动作。', en: 'Train-time (Active): Converts autonomous trials and recoveries into advantage labels guiding Flow Matching.' },
+        inference: { zh: '推理态（已卸载 · 零开销）：直接锁定“高优势”条件提示，免去推理期多样本重排打分。', en: 'Inference-time (Bypassed · Zero Cost): Prompted directly with High Advantage—no critic reranking needed.' }
+      }
+    }
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-pi1-mot]').forEach((root) => {
+    if (root.dataset.bound === 'true') return
+    root.dataset.bound = 'true'
+    const lang: LangKey = root.dataset.lang === 'en' ? 'en' : 'zh'
+    const svg = root.querySelector<SVGSVGElement>('[data-mot-svg]')
+    const modeBtns = root.querySelectorAll<HTMLButtonElement>('[data-mot-mode]')
+    const nodes = root.querySelectorAll<SVGGElement>('[data-mot-node]')
+    const titleEl = root.querySelector<HTMLElement>('[data-mot-title]')
+    const tagEl = root.querySelector<HTMLElement>('[data-mot-tag]')
+    const bodyEl = root.querySelector<HTMLElement>('[data-mot-body]')
+    const hintEl = root.querySelector<HTMLElement>('[data-mot-hint]')
+
+    let activeNode = 'backbone'
+    let activeMode: ModeKey = 'train'
+
+    const render = () => {
+      const spec = motSpecs[activeNode] || motSpecs.backbone
+      if (titleEl) titleEl.textContent = spec.title[lang]
+      if (tagEl) tagEl.textContent = spec.tag[lang]
+      if (bodyEl) bodyEl.textContent = spec.body[lang]
+      if (hintEl) hintEl.textContent = spec.hint[activeMode][lang]
+    }
+
+    modeBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeMode = btn.dataset.motMode === 'inference' ? 'inference' : 'train'
+        svg?.setAttribute('data-mode', activeMode)
+        modeBtns.forEach((b) => {
+          const active = b === btn
+          b.setAttribute('aria-pressed', String(active))
+          b.classList.toggle('text-muted-foreground', !active)
+        })
+        render()
+      })
+    })
+
+    nodes.forEach((node) => {
+      const select = () => {
+        activeNode = node.dataset.motNode || 'backbone'
+        nodes.forEach((n) => n.classList.toggle('is-selected', n.dataset.motNode === activeNode))
+        render()
+      }
+      node.addEventListener('click', select)
+      node.addEventListener('keydown', (e) => {
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault()
+          select()
+        }
+      })
+    })
+  })
+</script>

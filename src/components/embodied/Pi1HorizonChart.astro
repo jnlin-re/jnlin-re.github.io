@@ -1,0 +1,192 @@
+---
+interface Props {
+  lang?: 'zh' | 'en'
+}
+
+const { lang = 'zh' } = Astro.props
+const isEn = lang === 'en'
+---
+
+<div
+  class='not-prose my-7 rounded-2xl border border-border bg-card/90 p-5 shadow-sm transition-colors sm:p-6'
+  data-pi1-horizon
+  data-lang={lang}
+>
+  <div class='mb-4 flex flex-wrap items-center justify-between gap-3 border-b border-border/70 pb-3.5'>
+    <div class='flex flex-col gap-0.5'>
+      <span class='font-mono text-[11px] font-semibold uppercase tracking-wider text-primary'>
+        Interactive Benchmark · METR-Style 50% Horizon
+      </span>
+      <h4 class='m-0 text-sm font-semibold text-foreground sm:text-base'>
+        {
+          isEn
+            ? 'Physical Task Horizon Scaling Across the π Series (Click rows to inspect)'
+            : 'π 系列自主物理任务时域演进（点击条目查看关键技术突破）'
+        }
+      </h4>
+    </div>
+
+    <div
+      class='inline-flex items-center gap-1 rounded-full border border-border bg-muted/60 p-1'
+      role='group'
+      aria-label={isEn ? 'Chart scale' : '坐标尺度切换'}
+    >
+      <button
+        type='button'
+        data-horizon-scale='linear'
+        aria-pressed='true'
+        class='rounded-full px-3 py-1 text-xs font-medium transition-all aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:shadow-sm'
+      >
+        {isEn ? 'Linear' : '线性尺度'}
+      </button>
+      <button
+        type='button'
+        data-horizon-scale='log'
+        aria-pressed='false'
+        class='rounded-full px-3 py-1 text-xs font-medium text-muted-foreground transition-all hover:text-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground aria-pressed:shadow-sm'
+      >
+        {isEn ? 'Log Scale' : '对数尺度'}
+      </button>
+    </div>
+  </div>
+
+  <div class='flex flex-col gap-2.5'>
+    {
+      [
+        {
+          key: 'pi05',
+          model: 'π₀.₅',
+          sub: isEn ? 'Zero-shot' : '零样本',
+          time: '8s',
+          linear: 2.5,
+          log: 28,
+          tag: '',
+          barClass: 'bg-slate-400/80 dark:bg-slate-500/80'
+        },
+        {
+          key: 'pi07',
+          model: 'π₀.₇',
+          sub: isEn ? 'Zero-shot' : '零样本基线',
+          time: '39s',
+          linear: 9.4,
+          log: 53,
+          tag: '',
+          barClass: 'bg-amber-500/80 dark:bg-amber-400/80'
+        },
+        {
+          key: 'pi1',
+          model: 'π₁',
+          sub: isEn ? 'Zero-shot (~10.6×)' : '零样本 (~10.6×)',
+          time: '6m 53s',
+          linear: 100,
+          log: 100,
+          tag: '~10.6×',
+          barClass: 'bg-primary'
+        },
+        {
+          key: 'pi1ft',
+          model: 'π₁ + FT',
+          sub: isEn ? 'Fine-tuned uncut' : '场景微调上限',
+          time: '~30 min',
+          linear: 100,
+          log: 100,
+          tag: '~30m',
+          barClass: 'bg-emerald-600/85 dark:bg-emerald-400/85'
+        }
+      ].map((row) => (
+        <button
+          type='button'
+          data-horizon-row={row.key}
+          aria-pressed={row.key === 'pi1' ? 'true' : 'false'}
+          class='group grid w-full grid-cols-[5.5rem_minmax(0,1fr)_4.5rem] items-center gap-3 rounded-xl border border-transparent bg-muted/35 px-3 py-2 text-left transition-all hover:border-border hover:bg-muted/60 aria-pressed:border-primary/45 aria-pressed:bg-primary/10 sm:grid-cols-[7.25rem_minmax(0,1fr)_5.25rem]'
+        >
+          <span class='flex flex-col'>
+            <span class='font-mono text-xs font-bold text-foreground sm:text-sm'>{row.model}</span>
+            <span class='text-[11px] text-muted-foreground'>{row.sub}</span>
+          </span>
+          <span class='relative block h-6 overflow-hidden rounded-full bg-muted/80'>
+            <span
+              data-horizon-fill
+              data-linear={row.linear}
+              data-log={row.log}
+              style={`width: ${row.linear}%;`}
+              class={`flex h-full items-center justify-end rounded-full pr-2.5 font-mono text-[11px] font-semibold text-white transition-all duration-500 dark:text-slate-950 ${row.barClass}`}
+            >
+              {row.tag}
+            </span>
+          </span>
+          <span class='text-right font-mono text-xs font-bold text-foreground sm:text-sm'>
+            {row.time}
+          </span>
+        </button>
+      ))
+    }
+  </div>
+
+  <div
+    data-horizon-detail
+    aria-live='polite'
+    class='mt-4 rounded-xl border border-dashed border-primary/35 bg-muted/30 px-4 py-3 text-xs leading-relaxed text-muted-foreground sm:text-sm'
+  >
+    {
+      isEn
+        ? 'π₁ Zero-Shot (6m 53s, ~10.6× leap over π₀.₇): Action-native pretraining (Qwen3-8B + custom ViT), MoT async dual-loop, explicit text memory, joint video VAE flow matching, and advantage-conditioned RL combine to cross the multi-minute autonomy threshold across 300+ unseen environments.'
+        : 'π₁ 零样本（6 分 53 秒，较 π₀.₇ 约 10.6× 跃迁）：动作原生预训练（Qwen3-8B + 自训视觉编码器）+ MoT 异步双频 + 显式文本记忆 + 视频 VAE 联合流匹配 + 优势条件化价值专家全面协同，在 300+ 未见环境与组合指令下跨过分钟级自主门槛。'
+    }
+  </div>
+</div>
+
+<script>
+  const horizonCopy: Record<string, { zh: string; en: string }> = {
+    pi05: {
+      zh: 'π₀.₅（8 秒）：基于现成静态 VLM 适配与早期流匹配动作头，已具备开放语义泛化能力，但在复杂长程任务中仍易受累积误差与视野遮挡中断。',
+      en: 'π₀.₅ (8s): Adapted from an off-the-shelf static VLM with an early flow-matching head—strong semantic generalization, yet brittle to compounding errors across multi-step horizons.'
+    },
+    pi07: {
+      zh: 'π₀.₇（39 秒）：引入更成熟的 RECAP 价值反馈与跨任务数据扩展，零样本时域提升近 5 倍，但静态视觉基座与同步瓶颈仍使其停留在分钟以内。',
+      en: 'π₀.₇ (39s): Achieved a ~5× gain via richer datasets and RECAP advantage conditioning, though static VLM priors and sync latency still capped zero-shot horizons under a minute.'
+    },
+    pi1: {
+      zh: 'π₁ 零样本（6 分 53 秒，较 π₀.₇ 约 10.6× 跃迁）：动作原生预训练（Qwen3-8B + 自训视觉编码器）+ MoT 异步双频 + 显式文本记忆 + 视频 VAE 联合流匹配 + 优势条件化价值专家全面协同，在 300+ 未见环境与组合指令下跨过分钟级自主门槛。',
+      en: 'π₁ Zero-Shot (6m 53s, ~10.6× leap over π₀.₇): Action-native pretraining (Qwen3-8B + custom ViT), MoT async dual-loop, explicit text memory, joint video VAE flow matching, and advantage-conditioned RL combine to cross the multi-minute autonomy threshold across 300+ unseen environments.'
+    },
+    pi1ft: {
+      zh: 'π₁ 场景微调（最长可达 ~30 分钟）：在目标家庭或商业场景微调后，可一镜到底连续执行多菜品烹饪、衣物分类折叠与复杂组件装配，展现真正的错误自愈与跨室状态保持。',
+      en: 'π₁ Fine-Tuned (Up to ~30 min uncut): With scene fine-tuning, sustains uncut multi-item cooking, laundry sorting, and assembly—demonstrating genuine self-recovery and persistent state memory.'
+    }
+  }
+
+  document.querySelectorAll<HTMLElement>('[data-pi1-horizon]').forEach((root) => {
+    if (root.dataset.bound === 'true') return
+    root.dataset.bound = 'true'
+    const lang = root.dataset.lang === 'en' ? 'en' : 'zh'
+    const scaleBtns = root.querySelectorAll<HTMLButtonElement>('[data-horizon-scale]')
+    const rows = root.querySelectorAll<HTMLButtonElement>('[data-horizon-row]')
+    const detail = root.querySelector<HTMLElement>('[data-horizon-detail]')
+
+    scaleBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const mode = btn.dataset.horizonScale === 'log' ? 'log' : 'linear'
+        scaleBtns.forEach((b) => {
+          const active = b === btn
+          b.setAttribute('aria-pressed', String(active))
+          b.classList.toggle('text-muted-foreground', !active)
+        })
+        root.querySelectorAll<HTMLElement>('[data-horizon-fill]').forEach((fill) => {
+          const pct = fill.dataset[mode] || '10'
+          fill.style.width = `${pct}%`
+        })
+      })
+    })
+
+    rows.forEach((row) => {
+      row.addEventListener('click', () => {
+        const key = row.dataset.horizonRow || 'pi1'
+        rows.forEach((r) => r.setAttribute('aria-pressed', String(r === row)))
+        if (detail && horizonCopy[key]) {
+          detail.textContent = horizonCopy[key][lang]
+        }
+      })
+    })
+  })
+</script>

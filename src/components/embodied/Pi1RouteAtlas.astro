@@ -1,0 +1,137 @@
+---
+interface Props {
+  lang?: 'zh' | 'en'
+}
+
+const { lang = 'zh' } = Astro.props
+const isEn = lang === 'en'
+
+const routes = [
+  {
+    name: 'Physical Intelligence · π₁',
+    badge: 'Action-Native + RECAP',
+    tags: 'vla-rl world',
+    desc: isEn
+      ? 'Action-native Qwen3-8B pretraining, MoT shared KV cache, joint video VAE flow matching, and advantage-conditioned offline RL via Value Expert.'
+      : 'Qwen3-8B 原生动作预训练 + MoT 共享 KV Cache 双频异步 + 视频 VAE 联合流匹配 + 价值专家优势条件化离线 RL，真机长程时域标杆。'
+  },
+  {
+    name: 'NVIDIA · Project GR00T',
+    badge: 'Sim2Real Flow-RL',
+    tags: 'vla-rl',
+    desc: isEn
+      ? 'System 2 (Cosmos-Reason) + System 1 (Flow Matching DiT) paired with Isaac Lab / RLinf for massively parallel online RL post-training and Sim2Real.'
+      : 'System 2（Cosmos-Reason）+ System 1（Flow Matching DiT），依托 Isaac Lab / RLinf 大规模并行物理仿真执行在线 PPO 与自我模仿后训练。'
+  },
+  {
+    name: 'FPO / ReinFlow / DSRL',
+    badge: 'Flow-RL Algorithms',
+    tags: 'vla-rl',
+    desc: isEn
+      ? 'Academic Flow-RL breakthroughs: optimizing over initial noise latents (DSRL) or stochastic flow exploration (ReinFlow / FPO) to bypass intractable ODE likelihoods.'
+      : '学术界流匹配 RL 算法突破：在初始噪声潜空间做 RL（DSRL）或引入随机流 SDE 探索（ReinFlow / FPO），优雅破解 ODE 似然求导难题。'
+  },
+  {
+    name: isEn ? 'AgiBot · GO-1 (ViLLA)' : '智元 · AgiBot GO-1 (ViLLA)',
+    badge: 'Latent Action',
+    tags: 'world domestic',
+    desc: isEn
+      ? 'Vision-Language-Latent-Action (ViLLA) extracts latent action tokens from vast human videos to bridge web-scale priors with real robot execution.'
+      : '视觉-语言-潜动作（ViLLA）架构，从海量人类视频提取隐式潜动作 Token，桥接互联网先验与真机控制，缓解真机遥操作数据稀缺。'
+  },
+  {
+    name: isEn ? 'Tsinghua / RobotEra · Video-Policy' : '清华系 / 星动 · 视频先验策略',
+    badge: 'Video-Action Co-Gen',
+    tags: 'world domestic',
+    desc: isEn
+      ? 'Works like VPP, UVA, and Pad tightly couple video diffusion/flow physical priors with action decoding so imagined scene dynamics directly drive control.'
+      : '以 VPP / UVA / Pad 为代表，将视频扩散或流匹配模型的物理生成先验与动作解码深度耦合，让“想象物理演化”直接指导精细操作。'
+  },
+  {
+    name: isEn ? 'Galbot & X Square (Wall-OSS)' : '银河通用 Galbot & 自变量 X Square',
+    badge: 'Sim Geometry / Unified VLA',
+    tags: 'domestic vla-rl',
+    desc: isEn
+      ? 'Galbot scales 3D synthetic physics simulation for geometric grasping; X Square (Wall-OSS) advances unified end-to-end VLA, causal world modeling, and contact-rich RL.'
+      : '银河通用深耕大规模三维物理仿真合成数据与几何泛化抓取；自变量聚焦统一端到端 VLA、因果世界建模与接触密集型真机 RL 后训练。'
+  }
+]
+---
+
+<div
+  id='route-atlas'
+  class='not-prose my-7 scroll-mt-24 rounded-2xl border border-border bg-card/90 p-5 shadow-sm transition-colors sm:p-6'
+  data-pi1-atlas
+>
+  <div class='mb-3.5 flex flex-col gap-0.5 border-b border-border/70 pb-3.5'>
+    <span class='font-mono text-[11px] font-semibold uppercase tracking-wider text-primary'>
+      Interactive Atlas · Global &amp; Domestic Paradigms
+    </span>
+    <h4 class='m-0 text-sm font-semibold text-foreground sm:text-base'>
+      {
+        isEn
+          ? '2026 Embodied AI Technical Route Atlas (Filter by Paradigm)'
+          : '2026 具身智能核心技术路线全景坐标（点击标签筛选）'
+      }
+    </h4>
+  </div>
+
+  <div class='mb-4 flex flex-wrap gap-1.5' role='group' aria-label={isEn ? 'Route filter' : '路线筛选'}>
+    {
+      [
+        { id: 'all', label: isEn ? 'All Routes (6)' : '全部路线 (6)' },
+        { id: 'vla-rl', label: isEn ? 'Action-Native & Flow-RL' : '动作原生 & 流匹配 RL' },
+        { id: 'world', label: isEn ? 'World & Video Models' : '世界模型 / 视频先验' },
+        { id: 'domestic', label: isEn ? 'Domestic Frontier' : '国内代表路线' }
+      ].map((f, idx) => (
+        <button
+          type='button'
+          data-atlas-filter={f.id}
+          aria-pressed={idx === 0 ? 'true' : 'false'}
+          class='rounded-full border border-border bg-muted/50 px-3 py-1 text-xs font-medium text-muted-foreground transition-all hover:border-foreground/25 hover:text-foreground aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground'
+        >
+          {f.label}
+        </button>
+      ))
+    }
+  </div>
+
+  <div class='grid grid-cols-1 gap-3 sm:grid-cols-2'>
+    {
+      routes.map((route) => (
+        <article
+          data-atlas-card={route.tags}
+          class='flex flex-col gap-1.5 rounded-xl border border-border bg-muted/25 p-4 transition-all hover:border-primary/40 hover:shadow-sm'
+        >
+          <div class='flex flex-wrap items-center justify-between gap-2'>
+            <span class='text-sm font-semibold text-foreground'>{route.name}</span>
+            <span class='rounded-full bg-primary/12 px-2 py-0.5 font-mono text-[10px] font-semibold text-primary'>
+              {route.badge}
+            </span>
+          </div>
+          <p class='m-0 text-xs leading-relaxed text-muted-foreground'>{route.desc}</p>
+        </article>
+      ))
+    }
+  </div>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-pi1-atlas]').forEach((root) => {
+    if (root.dataset.bound === 'true') return
+    root.dataset.bound = 'true'
+    const btns = root.querySelectorAll<HTMLButtonElement>('[data-atlas-filter]')
+    const cards = root.querySelectorAll<HTMLElement>('[data-atlas-card]')
+
+    btns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const filter = btn.dataset.atlasFilter || 'all'
+        btns.forEach((b) => b.setAttribute('aria-pressed', String(b === btn)))
+        cards.forEach((card) => {
+          const tags = (card.dataset.atlasCard || '').split(/\s+/)
+          card.classList.toggle('hidden', filter !== 'all' && !tags.includes(filter))
+        })
+      })
+    })
+  })
+</script>
