@@ -3,6 +3,7 @@ import BaseHead from '@/components/BaseHead.astro'
 import config from '@/site-config'
 
 import { Footer, Header, ThemeProvider } from '@/components/basic'
+import JumpBackDock from '@/components/basic/JumpBackDock.astro'
 import Icon from '@/components/user/Icon.astro'
 import type { SiteMeta } from '@/types'
 // Import the global.css file here so that it is included on
@@ -83,6 +84,8 @@ const langAttr = currentLocale === 'en' ? 'en' : 'zh'
       <slot />
       <Footer />
     </div>
+
+    <JumpBackDock />
 
     <template id='toast-template'>
       <div role='status' class='animate fixed bottom-8 z-50 flex max-w-[90vw] items-center gap-2 rounded-lg border border-border bg-muted px-4 py-2 text-foreground shadow-lg'>

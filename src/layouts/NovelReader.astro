@@ -186,6 +186,7 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
       const pool = passages.filter(p => p !== current && !seen.has(p))
       const passage = pool[Math.floor(Math.random() * pool.length)] ?? passages[0]
       seen.add(passage)
+      const prevPassage = current
       current?.removeAttribute('data-picked')
       current = passage
       passage.dataset.picked = 'true'
@@ -195,6 +196,10 @@ const meta = { title, description, articleDate: publishDate.toISOString(), ogIma
         again.hidden = false
         if (document.activeElement === pick) again.focus({ preventScroll: true })
       }
+      ;(window as unknown as { norinRecordJump?: (label?: string, el?: HTMLElement | null) => void }).norinRecordJump?.(
+        document.documentElement.lang === 'en' ? 'Previous Passage' : '上一处摘录',
+        prevPassage ?? pick
+      )
       const nearby = Math.abs(passage.getBoundingClientRect().top) < window.innerHeight
       const smooth = nearby && !window.matchMedia('(prefers-reduced-motion: reduce)').matches
       passage.scrollIntoView({ block: 'center', behavior: smooth ? 'smooth' : 'instant' })

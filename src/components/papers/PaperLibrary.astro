@@ -1109,6 +1109,10 @@ const buildSearchBlob = (p: PaperEntry) =>
         const id = btn.dataset.trackCard || 'all'
         activeTrack = activeTrack === id ? 'all' : id
         applyFilters()
+        ;(window as unknown as { norinRecordJump?: (label?: string, el?: HTMLElement | null) => void }).norinRecordJump?.(
+          isEn ? 'Track Cards' : '顶部脉络卡片',
+          btn
+        )
         root.querySelector('#matrix')?.scrollIntoView({ behavior: 'smooth' })
       })
     })

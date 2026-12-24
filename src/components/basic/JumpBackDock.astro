@@ -1,0 +1,895 @@
+---
+const isEn = Astro.currentLocale === 'en'
+---
+
+<aside
+  id='norin-jump-dock'
+  class='norin-jump-dock'
+  data-pagefind-ignore
+  data-lang={isEn ? 'en' : 'zh'}
+  aria-label={isEn ? 'In-page jump history navigation' : '页内跳转返回原处导航'}
+  hidden
+>
+  <div class='norin-jump-trail' id='norin-jump-trail' role='menu' hidden></div>
+
+  <div class='norin-jump-row'>
+    <div class='norin-jump-pill' id='norin-jump-pill' hidden>
+      <button
+        type='button'
+        class='norin-jump-main'
+        id='norin-jump-back'
+        title={isEn ? 'Return to previous position (Alt + ←)' : '一键返回跳转前原处（Alt + ←）'}
+        hidden
+      >
+        <span class='norin-jump-arrow' aria-hidden='true'>↩</span>
+        <span class='norin-jump-text'>
+          <span class='norin-jump-label' id='norin-jump-label'>
+            {isEn ? 'Return to origin' : '返回原处'}
+          </span>
+          <span class='norin-jump-sub' id='norin-jump-sub'></span>
+        </span>
+      </button>
+
+      <button
+        type='button'
+        class='norin-jump-count'
+        id='norin-jump-count'
+        aria-expanded='false'
+        aria-controls='norin-jump-trail'
+        title={isEn ? 'View multi-hop jump trail' : '展开多步跳转记录'}
+        hidden
+      ></button>
+
+      <button
+        type='button'
+        class='norin-jump-fwd'
+        id='norin-jump-fwd'
+        title={isEn ? 'Jump forward again (Alt + →)' : '重新跳回刚才查看的位置（Alt + →）'}
+        hidden
+      ></button>
+
+      <button
+        type='button'
+        class='norin-jump-close'
+        id='norin-jump-close'
+        aria-label={isEn ? 'Clear jump history' : '收起返回原处'}
+        title={isEn ? 'Dismiss' : '收起'}
+      >
+        ×
+      </button>
+    </div>
+
+    <button
+      type='button'
+      class='norin-jump-top'
+      id='norin-jump-top'
+      aria-label={isEn ? 'Back to top' : '回到顶部'}
+      title={isEn ? 'Back to top (saves reading position)' : '回到顶部（会记住当前阅读位置，可随时返回）'}
+      hidden
+    >
+      <span aria-hidden='true'>↑</span>
+      <span class='norin-top-text'>{isEn ? 'Top' : '顶部'}</span>
+    </button>
+  </div>
+</aside>
+
+<script>
+  interface JumpEntry {
+    y: number
+    label: string
+    targetLabel: string
+    originSelector: string | null
+    originOffsetTop: number | null
+    time: number
+  }
+
+  declare global {
+    interface Window {
+      norinRecordJump?: (label?: string, originEl?: HTMLElement | null, targetLabel?: string) => void
+    }
+  }
+
+  ;(() => {
+    const dock = document.getElementById('norin-jump-dock')
+    if (!dock || dock.dataset.bound === 'true') return
+    dock.dataset.bound = 'true'
+
+    const isEn = dock.dataset.lang === 'en' || document.documentElement.lang === 'en'
+    const pill = document.getElementById('norin-jump-pill') as HTMLElement | null
+    const trail = document.getElementById('norin-jump-trail') as HTMLElement | null
+    const backBtn = document.getElementById('norin-jump-back') as HTMLButtonElement | null
+    const labelEl = document.getElementById('norin-jump-label') as HTMLElement | null
+    const subEl = document.getElementById('norin-jump-sub') as HTMLElement | null
+    const countBtn = document.getElementById('norin-jump-count') as HTMLButtonElement | null
+    const fwdBtn = document.getElementById('norin-jump-fwd') as HTMLButtonElement | null
+    const closeBtn = document.getElementById('norin-jump-close') as HTMLButtonElement | null
+    const topBtn = document.getElementById('norin-jump-top') as HTMLButtonElement | null
+    const existingTopBtn = document.getElementById('to-top-btn')
+
+    if (!pill || !trail || !backBtn || !labelEl || !subEl || !countBtn || !fwdBtn || !closeBtn || !topBtn) {
+      return
+    }
+
+    const STORAGE_KEY = `norin_jump_stack_v1::${window.location.pathname}`
+    const MAX_STACK = 15
+    const TTL_MS = 30 * 60 * 1000
+    const reduceMotion = () => window.matchMedia('(prefers-reduced-motion: reduce)').matches
+
+    let undoStack: JumpEntry[] = []
+    let redoStack: JumpEntry[] = []
+    let trailOpen = false
+    let suppressNextHash = false
+    let ignoreHashUntil = 0
+    let lastKnownY = window.scrollY || 0
+
+    const clampText = (s: string, max = 18) => {
+      const clean = s.replace(/\s+/g, ' ').replace(/[#↗︎↗↓→←★]/g, '').trim()
+      if (!clean) return ''
+      return clean.length > max ? `${clean.slice(0, max - 1)}…` : clean
+    }
+
+    const escHtml = (s: string) =>
+      s
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;')
+
+    const saveStacks = () => {
+      try {
+        sessionStorage.setItem(
+          STORAGE_KEY,
+          JSON.stringify({
+            ts: Date.now(),
+            undo: undoStack.slice(-MAX_STACK),
+            redo: redoStack.slice(-MAX_STACK)
+          })
+        )
+      } catch {}
+    }
+
+    const loadStacks = () => {
+      try {
+        const raw = sessionStorage.getItem(STORAGE_KEY)
+        if (!raw) return
+        const parsed = JSON.parse(raw)
+        if (!parsed || typeof parsed.ts !== 'number' || Date.now() - parsed.ts > TTL_MS) return
+        if (Array.isArray(parsed.undo)) undoStack = parsed.undo.slice(-MAX_STACK)
+        if (Array.isArray(parsed.redo)) redoStack = parsed.redo.slice(-MAX_STACK)
+      } catch {}
+    }
+
+    const buildSelectorForOrigin = (el: HTMLElement | null): string | null => {
+      if (!el) return null
+      const row = el.closest<HTMLElement>('tr[data-lib-row][data-id]')
+      if (row?.dataset.id) return `tr[data-lib-row][data-id="${CSS.escape(row.dataset.id)}"]`
+      const withId = el.closest<HTMLElement>('[id]')
+      if (withId?.id && withId.id !== 'content' && withId.id !== 'content-header') {
+        return `#${CSS.escape(withId.id)}`
+      }
+      return null
+    }
+
+    const detectContextLabel = (originEl: HTMLElement | null, y: number): string => {
+      // 1. Paper Library Quick Matrix row
+      const libRow = originEl?.closest<HTMLElement>('tr[data-lib-row]')
+      if (libRow) {
+        const name = clampText(libRow.querySelector('a, td')?.textContent || '', 16)
+        return isEn ? `Matrix · ${name || 'Row'}` : `速查表 · ${name || '论文行'}`
+      }
+      // 2. Paper Library Track Cards
+      if (originEl?.closest('[data-track-card]')) {
+        return isEn ? 'Track Cards' : '顶部脉络卡片'
+      }
+      // 3. Sidebar TOC or Novel Reader chapter nav
+      if (originEl?.closest('toc-heading, #sidebar, .reader nav')) {
+        return isEn ? 'Table of Contents' : '页面目录'
+      }
+      // 4. Novel Reader random passage picker
+      if (originEl?.closest('#pick-passage, #pick-again')) {
+        return isEn ? 'Previous Passage' : '上一处摘录'
+      }
+      // 5. Top of page
+      if (y < 180) {
+        return isEn ? 'Top of page' : '页面顶部'
+      }
+      // 6. Nearest Paper Card or section heading above current viewport
+      const card = originEl?.closest<HTMLElement>('article[data-lib-card]')
+      if (card) {
+        const h = clampText(card.querySelector('h3')?.textContent || '', 16)
+        if (h) return h
+      }
+      const headings = [...document.querySelectorAll<HTMLElement>('main h1, main h2, main h3, article[id] h3')]
+      let best: string = ''
+      for (const h of headings) {
+        const rect = h.getBoundingClientRect()
+        if (rect.top <= 160) {
+          const text = clampText(h.textContent || '', 18)
+          if (text) best = text
+        } else {
+          break
+        }
+      }
+      if (best) return best
+      return isEn ? 'Reading position' : '刚才阅读位置'
+    }
+
+    const highlightElement = (el: HTMLElement | null) => {
+      if (!el) return
+      const target =
+        el.closest<HTMLElement>('tr[data-lib-row], article[data-lib-card], blockquote, p, li, section[id]') || el
+      target.classList.remove('norin-origin-flash')
+      void target.offsetWidth
+      target.classList.add('norin-origin-flash')
+      window.setTimeout(() => target.classList.remove('norin-origin-flash'), 1600)
+    }
+
+    const captureCurrentEntry = (
+      customLabel?: string,
+      originEl: HTMLElement | null = null,
+      targetLabel = ''
+    ): JumpEntry => {
+      const y = Math.round(window.scrollY || document.documentElement.scrollTop || 0)
+      const selector = buildSelectorForOrigin(originEl)
+      const anchorEl = selector ? document.querySelector<HTMLElement>(selector) : originEl
+      let offsetTop: number | null = null
+      if (anchorEl) {
+        const rect = anchorEl.getBoundingClientRect()
+        if (rect.height > 0 && rect.top >= -80 && rect.top <= window.innerHeight) {
+          offsetTop = Math.round(rect.top)
+        }
+      }
+      return {
+        y,
+        label: customLabel ? clampText(customLabel, 20) : detectContextLabel(originEl, y),
+        targetLabel: clampText(targetLabel, 18),
+        originSelector: selector,
+        originOffsetTop: offsetTop,
+        time: Date.now()
+      }
+    }
+
+    const pushJumpOrigin = (customLabel?: string, originEl: HTMLElement | null = null, targetLabel = '') => {
+      const entry = captureCurrentEntry(customLabel, originEl, targetLabel)
+      const prev = undoStack[undoStack.length - 1]
+      if (prev && Math.abs(prev.y - entry.y) < 40 && prev.label === entry.label) {
+        return
+      }
+      undoStack.push(entry)
+      if (undoStack.length > MAX_STACK) undoStack.shift()
+      redoStack = []
+      trailOpen = false
+      saveStacks()
+      renderUI()
+    }
+
+    const scrollToEntry = (entry: JumpEntry) => {
+      let targetY = entry.y
+      let flashTarget: HTMLElement | null = null
+
+      if (entry.originSelector) {
+        const el = document.querySelector<HTMLElement>(entry.originSelector)
+        if (el && !el.hidden && el.offsetParent !== null) {
+          flashTarget = el
+          const rect = el.getBoundingClientRect()
+          const absTop = rect.top + (window.scrollY || 0)
+          const desiredOffset =
+            typeof entry.originOffsetTop === 'number'
+              ? Math.max(84, Math.min(window.innerHeight - 120, entry.originOffsetTop))
+              : Math.round(window.innerHeight * 0.28)
+          const computedY = Math.max(0, Math.round(absTop - desiredOffset))
+          if (Math.abs(computedY - entry.y) < 900) {
+            targetY = computedY
+          }
+        }
+      }
+
+      suppressNextHash = true
+      ignoreHashUntil = Date.now() + 500
+      window.scrollTo({
+        top: Math.max(0, targetY),
+        behavior: reduceMotion() ? 'auto' : 'smooth'
+      })
+      if (flashTarget) {
+        window.setTimeout(() => highlightElement(flashTarget), reduceMotion() ? 40 : 320)
+      }
+    }
+
+    const jumpBack = (steps = 1) => {
+      if (undoStack.length === 0) return
+      const currentPos = captureCurrentEntry(undefined, null)
+      let destination: JumpEntry | undefined
+      for (let i = 0; i < steps && undoStack.length > 0; i++) {
+        destination = undoStack.pop()
+      }
+      if (!destination) return
+      redoStack.push(currentPos)
+      if (redoStack.length > MAX_STACK) redoStack.shift()
+      trailOpen = false
+      saveStacks()
+      renderUI()
+      scrollToEntry(destination)
+    }
+
+    const jumpForward = () => {
+      if (redoStack.length === 0) return
+      const nextEntry = redoStack.pop()
+      if (!nextEntry) return
+      undoStack.push(captureCurrentEntry(undefined, null))
+      if (undoStack.length > MAX_STACK) undoStack.shift()
+      trailOpen = false
+      saveStacks()
+      renderUI()
+      scrollToEntry(nextEntry)
+    }
+
+    const updateOverlapOffset = () => {
+      if (!existingTopBtn) {
+        dock.classList.remove('above-btt')
+        return
+      }
+      const bttVisible = existingTopBtn.getAttribute('data-show') === 'true'
+      dock.classList.toggle('above-btt', bttVisible)
+    }
+
+    const renderUI = () => {
+      const hasUndo = undoStack.length > 0
+      const hasRedo = redoStack.length > 0
+      const showOwnTop = !existingTopBtn && (window.scrollY || 0) > 380
+
+      const showPill = hasUndo || hasRedo
+      pill.hidden = !showPill
+      topBtn.hidden = !showOwnTop
+      dock.hidden = !showPill && !showOwnTop
+
+      backBtn.hidden = !hasUndo
+      if (hasUndo) {
+        const top = undoStack[undoStack.length - 1]
+        labelEl.textContent = isEn ? 'Return to origin' : '返回原处'
+        subEl.textContent = top.label
+        subEl.hidden = !top.label
+      }
+
+      if (undoStack.length >= 2) {
+        countBtn.hidden = false
+        countBtn.textContent = isEn ? `${undoStack.length} ▾` : `${undoStack.length}步 ▾`
+        countBtn.setAttribute('aria-expanded', String(trailOpen))
+      } else {
+        countBtn.hidden = true
+        trailOpen = false
+      }
+
+      if (hasRedo) {
+        const next = redoStack[redoStack.length - 1]
+        fwdBtn.hidden = false
+        fwdBtn.textContent = hasUndo
+          ? '↪'
+          : isEn
+            ? `↪ Back to ${clampText(next.label, 12)}`
+            : `↪ 回到${clampText(next.label, 10)}`
+        fwdBtn.classList.toggle('is-labeled', !hasUndo)
+      } else {
+        fwdBtn.hidden = true
+      }
+
+      if (trailOpen && undoStack.length >= 2) {
+        const itemsHtml = [...undoStack]
+          .reverse()
+          .map((entry, idx) => {
+            const stepNum = idx + 1
+            return `<button type="button" class="norin-trail-item" data-trail-steps="${stepNum}" role="menuitem">
+              <span class="norin-trail-idx">${stepNum}</span>
+              <span class="norin-trail-name">${escHtml(entry.label)}</span>
+              <span class="norin-trail-y">${entry.y}px</span>
+            </button>`
+          })
+          .join('')
+        trail.innerHTML = `<div class="norin-trail-head">${
+          isEn ? 'Jump-back trail (newest first)' : '页内跳转轨迹（点击直达）'
+        }</div>${itemsHtml}`
+        trail.hidden = false
+      } else {
+        trail.hidden = true
+      }
+
+      updateOverlapOffset()
+    }
+
+    // Expose global API for programmatic jumps (Track cards, NovelReader random pick, BackToTop)
+    window.norinRecordJump = (label, originEl, targetLabel) => {
+      pushJumpOrigin(label, originEl ?? null, targetLabel ?? '')
+    }
+
+    // Intercept ALL same-page anchor jumps (capture phase BEFORE browser scrolls)
+    document.addEventListener(
+      'click',
+      (ev) => {
+        if (ev.defaultPrevented || ev.button !== 0 || ev.metaKey || ev.ctrlKey || ev.shiftKey || ev.altKey) {
+          return
+        }
+        const target = ev.target as HTMLElement | null
+        if (!target || target.closest('#norin-jump-dock')) return
+
+        const link = target.closest<HTMLAnchorElement>('a[href*="#"]')
+        if (!link) return
+        if (link.target === '_blank' || link.hasAttribute('download')) return
+        // Skip footnote backref links (they themselves already return upward)
+        if (link.hasAttribute('data-footnote-backref')) return
+
+        let url: URL
+        try {
+          url = new URL(link.href, window.location.href)
+        } catch {
+          return
+        }
+        if (url.origin !== window.location.origin) return
+        const normPath = (p: string) => p.replace(/\/+$/, '') || '/'
+        if (normPath(url.pathname) !== normPath(window.location.pathname)) return
+        if (!url.hash || url.hash === '#') return
+
+        const targetId = decodeURIComponent(url.hash.slice(1))
+        const destEl = document.getElementById(targetId)
+        if (!destEl) return
+
+        // Avoid popping up when clicking a heading's own '#' permalink that is already right at the top
+        const currentY = window.scrollY || 0
+        const destAbsY = Math.round(destEl.getBoundingClientRect().top + currentY)
+        if (link.classList.contains('anchor') && Math.abs(destAbsY - currentY) < 160) {
+          return
+        }
+        if (Math.abs(destAbsY - currentY) < 90) {
+          return
+        }
+
+        const targetHeading = clampText(destEl.querySelector('h1, h2, h3')?.textContent || destEl.textContent || '', 16)
+        ignoreHashUntil = Date.now() + 700
+        pushJumpOrigin(undefined, link, targetHeading)
+      },
+      true
+    )
+
+    // Hook existing BackToTop button so scrolling to top also records reading position
+    if (existingTopBtn) {
+      existingTopBtn.addEventListener(
+        'click',
+        () => {
+          if ((window.scrollY || 0) > 260) {
+            pushJumpOrigin(undefined, null, isEn ? 'Top' : '页面顶部')
+          }
+        },
+        true
+      )
+      new MutationObserver(updateOverlapOffset).observe(existingTopBtn, {
+        attributes: true,
+        attributeFilter: ['data-show']
+      })
+    }
+
+    // Fallback: track hashchange jumps triggered outside <a> clicks
+    window.addEventListener('hashchange', () => {
+      if (suppressNextHash) {
+        suppressNextHash = false
+        return
+      }
+      if (Date.now() < ignoreHashUntil) return
+      const newY = window.scrollY || 0
+      if (Math.abs(newY - lastKnownY) >= 120) {
+        undoStack.push({
+          y: Math.round(lastKnownY),
+          label: lastKnownY < 180 ? (isEn ? 'Top of page' : '页面顶部') : (isEn ? 'Previous position' : '跳转前位置'),
+          targetLabel: '',
+          originSelector: null,
+          originOffsetTop: null,
+          time: Date.now()
+        })
+        if (undoStack.length > MAX_STACK) undoStack.shift()
+        redoStack = []
+        saveStacks()
+        renderUI()
+      }
+    })
+
+    // Own Back-to-Top button (for pages without BackToTop.astro, e.g., Paper Library & Homepage)
+    topBtn.addEventListener('click', () => {
+      if ((window.scrollY || 0) > 260) {
+        pushJumpOrigin(undefined, null, isEn ? 'Top' : '页面顶部')
+      }
+      window.scrollTo({ top: 0, behavior: reduceMotion() ? 'auto' : 'smooth' })
+    })
+
+    backBtn.addEventListener('click', () => jumpBack(1))
+    fwdBtn.addEventListener('click', () => jumpForward())
+    countBtn.addEventListener('click', () => {
+      trailOpen = !trailOpen
+      renderUI()
+    })
+    closeBtn.addEventListener('click', () => {
+      undoStack = []
+      redoStack = []
+      trailOpen = false
+      try {
+        sessionStorage.removeItem(STORAGE_KEY)
+      } catch {}
+      renderUI()
+    })
+
+    trail.addEventListener('click', (ev) => {
+      const btn = (ev.target as HTMLElement | null)?.closest<HTMLButtonElement>('[data-trail-steps]')
+      if (!btn) return
+      const steps = Number(btn.dataset.trailSteps || '1')
+      jumpBack(Number.isFinite(steps) && steps > 0 ? steps : 1)
+    })
+
+    document.addEventListener('pointerdown', (ev) => {
+      if (trailOpen && !dock.contains(ev.target as Node)) {
+        trailOpen = false
+        renderUI()
+      }
+    })
+
+    document.addEventListener('keydown', (ev) => {
+      if (ev.key === 'Escape' && trailOpen) {
+        trailOpen = false
+        renderUI()
+        return
+      }
+      const tag = (document.activeElement?.tagName || '').toLowerCase()
+      if (tag === 'input' || tag === 'textarea' || (document.activeElement as HTMLElement | null)?.isContentEditable) {
+        return
+      }
+      if (ev.altKey && !ev.ctrlKey && !ev.metaKey && !ev.shiftKey) {
+        if ((ev.key === 'ArrowLeft' || ev.key === '[') && undoStack.length > 0) {
+          ev.preventDefault()
+          jumpBack(1)
+        } else if ((ev.key === 'ArrowRight' || ev.key === ']') && redoStack.length > 0) {
+          ev.preventDefault()
+          jumpForward()
+        }
+      }
+    })
+
+    let scrollTick = 0
+    window.addEventListener(
+      'scroll',
+      () => {
+        if (!scrollTick) {
+          scrollTick = window.requestAnimationFrame(() => {
+            scrollTick = 0
+            lastKnownY = window.scrollY || 0
+            renderUI()
+          })
+        }
+      },
+      { passive: true }
+    )
+
+    loadStacks()
+    renderUI()
+  })()
+</script>
+
+<style>
+  .norin-jump-dock {
+    position: fixed;
+    right: max(1rem, env(safe-area-inset-right));
+    bottom: calc(1.5rem + env(safe-area-inset-bottom, 0px));
+    z-index: 75;
+    display: flex;
+    flex-direction: column;
+    align-items: flex-end;
+    gap: 0.5rem;
+    pointer-events: none;
+    transition: bottom 0.24s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @media (min-width: 640px) {
+    .norin-jump-dock {
+      right: max(2rem, env(safe-area-inset-right));
+      bottom: calc(1.75rem + env(safe-area-inset-bottom, 0px));
+    }
+  }
+
+  /* Automatically lift smoothly above existing #to-top-btn (BackToTop.astro) to prevent overlap */
+  .norin-jump-dock.above-btt {
+    bottom: calc(5.25rem + env(safe-area-inset-bottom, 0px));
+  }
+
+  @media (min-width: 640px) {
+    .norin-jump-dock.above-btt {
+      bottom: calc(5.75rem + env(safe-area-inset-bottom, 0px));
+    }
+  }
+
+  .norin-jump-dock[hidden],
+  .norin-jump-dock [hidden] {
+    display: none !important;
+  }
+
+  .norin-jump-row {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    pointer-events: auto;
+  }
+
+  .norin-jump-pill {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.2rem;
+    padding: 0.28rem 0.35rem 0.28rem 0.35rem;
+    border-radius: 9999px;
+    border: 1.5px solid hsl(var(--primary) / 0.52);
+    background: hsl(var(--card) / 0.94);
+    color: hsl(var(--foreground));
+    backdrop-filter: blur(14px) saturate(150%);
+    -webkit-backdrop-filter: blur(14px) saturate(150%);
+    box-shadow:
+      0 14px 32px -10px hsl(var(--foreground) / 0.22),
+      0 2px 8px -2px hsl(var(--foreground) / 0.08);
+    animation: norinDockIn 0.22s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  :global(.dark) .norin-jump-pill {
+    background: hsl(var(--muted) / 0.94);
+    border-color: hsl(var(--primary) / 0.45);
+    box-shadow:
+      0 16px 36px -10px rgb(0 0 0 / 0.65),
+      0 2px 10px -2px rgb(0 0 0 / 0.35);
+  }
+
+  .norin-jump-main {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.5rem;
+    padding: 0.28rem 0.65rem 0.28rem 0.32rem;
+    border-radius: 9999px;
+    border: none;
+    background: transparent;
+    color: inherit;
+    cursor: pointer;
+    text-align: left;
+    transition: background-color 0.16s ease, transform 0.16s ease;
+  }
+
+  .norin-jump-main:hover {
+    background: hsl(var(--primary) / 0.12);
+  }
+
+  .norin-jump-arrow {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.7rem;
+    height: 1.7rem;
+    border-radius: 9999px;
+    background: hsl(var(--primary));
+    color: hsl(var(--primary-foreground));
+    font-size: 0.9rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .norin-jump-text {
+    display: flex;
+    flex-direction: column;
+    line-height: 1.18;
+    min-width: 0;
+  }
+
+  .norin-jump-label {
+    font-size: 0.78rem;
+    font-weight: 700;
+    color: hsl(var(--foreground));
+    white-space: nowrap;
+  }
+
+  .norin-jump-sub {
+    font-size: 0.68rem;
+    color: hsl(var(--muted-foreground));
+    max-width: 10.5rem;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .norin-jump-count,
+  .norin-jump-fwd,
+  .norin-jump-close {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    height: 1.75rem;
+    padding: 0 0.5rem;
+    border-radius: 9999px;
+    border: none;
+    background: transparent;
+    color: hsl(var(--muted-foreground));
+    font-size: 0.72rem;
+    font-weight: 600;
+    cursor: pointer;
+    transition: background-color 0.15s ease, color 0.15s ease;
+  }
+
+  .norin-jump-count {
+    background: hsl(var(--muted) / 0.85);
+    color: hsl(var(--foreground));
+  }
+
+  .norin-jump-count:hover,
+  .norin-jump-fwd:hover,
+  .norin-jump-close:hover {
+    background: hsl(var(--foreground));
+    color: hsl(var(--background));
+  }
+
+  .norin-jump-fwd.is-labeled {
+    padding: 0 0.7rem;
+    color: hsl(var(--foreground));
+  }
+
+  .norin-jump-close {
+    width: 1.65rem;
+    padding: 0;
+    font-size: 0.95rem;
+  }
+
+  .norin-jump-top {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.3rem;
+    height: 2.35rem;
+    padding: 0 0.78rem;
+    border-radius: 9999px;
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--card) / 0.94);
+    color: hsl(var(--foreground));
+    font-size: 0.75rem;
+    font-weight: 600;
+    cursor: pointer;
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    box-shadow: 0 10px 24px -10px hsl(var(--foreground) / 0.2);
+    transition: transform 0.16s ease, background-color 0.16s ease, color 0.16s ease;
+  }
+
+  :global(.dark) .norin-jump-top {
+    background: hsl(var(--muted) / 0.94);
+    box-shadow: 0 10px 24px -8px rgb(0 0 0 / 0.55);
+  }
+
+  .norin-jump-top:hover {
+    transform: translateY(-1px);
+    background: hsl(var(--foreground));
+    color: hsl(var(--background));
+  }
+
+  .norin-jump-trail {
+    pointer-events: auto;
+    width: min(17.5rem, calc(100vw - 2rem));
+    max-height: 16rem;
+    overflow-y: auto;
+    border-radius: 0.9rem;
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--card) / 0.97);
+    padding: 0.4rem;
+    box-shadow: 0 18px 42px -12px hsl(var(--foreground) / 0.24);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+  }
+
+  :global(.dark) .norin-jump-trail {
+    background: hsl(var(--muted) / 0.97);
+    box-shadow: 0 20px 44px -12px rgb(0 0 0 / 0.65);
+  }
+
+  .norin-jump-trail :global(.norin-trail-head) {
+    padding: 0.3rem 0.5rem 0.4rem;
+    font-size: 0.68rem;
+    font-weight: 600;
+    color: hsl(var(--muted-foreground));
+    border-bottom: 1px solid hsl(var(--border) / 0.7);
+    margin-bottom: 0.25rem;
+  }
+
+  .norin-jump-trail :global(.norin-trail-item) {
+    display: flex;
+    align-items: center;
+    gap: 0.45rem;
+    width: 100%;
+    padding: 0.4rem 0.5rem;
+    border: none;
+    border-radius: 0.55rem;
+    background: transparent;
+    color: hsl(var(--foreground));
+    font-size: 0.75rem;
+    text-align: left;
+    cursor: pointer;
+    transition: background-color 0.14s ease;
+  }
+
+  .norin-jump-trail :global(.norin-trail-item:hover) {
+    background: hsl(var(--primary) / 0.14);
+  }
+
+  .norin-jump-trail :global(.norin-trail-idx) {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 1.15rem;
+    height: 1.15rem;
+    border-radius: 9999px;
+    background: hsl(var(--primary) / 0.16);
+    color: hsl(var(--primary));
+    font-size: 0.66rem;
+    font-weight: 700;
+    flex-shrink: 0;
+  }
+
+  .norin-jump-trail :global(.norin-trail-name) {
+    flex: 1;
+    min-width: 0;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+
+  .norin-jump-trail :global(.norin-trail-y) {
+    font-size: 0.65rem;
+    color: hsl(var(--muted-foreground));
+    font-variant-numeric: tabular-nums;
+  }
+
+  :global(.norin-origin-flash) {
+    animation: norinOriginPulse 1.5s ease-out;
+    border-radius: 0.5rem;
+  }
+
+  @keyframes norinDockIn {
+    from {
+      opacity: 0;
+      transform: translateY(8px) scale(0.96);
+    }
+    to {
+      opacity: 1;
+      transform: translateY(0) scale(1);
+    }
+  }
+
+  @keyframes norinOriginPulse {
+    0% {
+      box-shadow: 0 0 0 0 hsl(var(--primary) / 0.55);
+      background-color: hsl(var(--primary) / 0.16);
+    }
+    30% {
+      box-shadow: 0 0 0 6px hsl(var(--primary) / 0.2);
+      background-color: hsl(var(--primary) / 0.11);
+    }
+    100% {
+      box-shadow: 0 0 0 12px hsl(var(--primary) / 0);
+      background-color: transparent;
+    }
+  }
+
+  @media (max-width: 639px) {
+    .norin-jump-sub {
+      max-width: 7.2rem;
+    }
+    .norin-top-text {
+      display: none;
+    }
+    .norin-jump-top {
+      width: 2.35rem;
+      padding: 0;
+      justify-content: center;
+    }
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .norin-jump-dock,
+    .norin-jump-pill,
+    :global(.norin-origin-flash) {
+      animation: none;
+      transition: none;
+    }
+  }
+</style>
