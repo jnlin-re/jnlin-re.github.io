@@ -1,0 +1,119 @@
+---
+title: "Four Action Paradigms in Embodied AI: From π1 to GPT-Ada"
+description: Mapping four embodied action paradigms—Flow Matching, compressed tokens, Code-as-Action, and 1-step RL—amid the shift from bolted-on VLAs to GPT-Ada.
+publishDate: 2026-12-24
+category: research
+tags:
+  - embodied-ai
+  - vla
+  - wam
+  - flow-matching
+  - wbc
+language: en
+heroImage:
+  src: '../../../assets/covers/action-paradigms.webp'
+  alt: 'Late-afternoon sunlight streams into a wooden robotics studio overlooking a sea of clouds, with delicate trajectory stream lines floating beside a dual-arm robot.'
+  color: '#5B849E'
+---
+
+Within a single week in mid-to-late December 2026, several distinct milestones landed almost simultaneously across embodied AI: Physical Intelligence introduced its action-native foundation model **$\pi_1$** (whose MoT architecture and RECAP advantage-conditioned RL are unpacked in [my previous $\pi_1$ deep dive](/en/blog/pi1-embodied-intelligence)), Peking University’s DAGroup released **PyRUA-Coder 1.0** built on unified code-action representations, NVIDIA GEAR open-sourced the 123-page **SuperSONIC** whole-body humanoid stack, and OpenAI rolled out **Skydive**, **GPT-Live-1.2**, and its Voyager flagship **GPT-Ada**.
+
+Viewed separately, they come from rival schools of thought. Placed on the same architectural map, however, they all attack the same bottleneck: **what action representation and temporal contract should connect a slow reasoning brain to a fast physical body?** This note breaks down the four primary action-generation paradigms competing at the end of 2026 and records a sharp structural shift: under pressure from `GPT-Ada` and `Skydive`, the first-generation recipe of “bolting a Flow Matching action head onto an off-the-shelf VLM” is being squeezed out, giving way to **action-native World Action Models (WAMs)** and **full-duplex cloud-edge hierarchies**.
+
+## 1. Why Action Representation and Temporal Structure Now Dominate
+
+Long-horizon physical autonomy has historically hit a compounding-error wall. If a household or lab workflow takes $N = 30$ sequential sub-steps, even a $p = 95\%$ per-step success rate decays exponentially under open-loop chaining:
+
+$$
+P_{\text{total}} = p^N = 0.95^{30} \approx 21.4\%
+$$
+
+Within roughly a dozen steps—often under a minute—autonomous success drops below $50\%$. Earlier models stalled inside that sub-minute window for three reasons:
+
+1. **State amnesia**: mapping single frames directly to actions loses progress whenever visual states alias (e.g., a closed fridge door before vs. after retrieving ingredients);
+2. **Weak physical grounding**: vision-language backbones pre-trained purely on web image-text pairs recognize object categories well, yet lack dense supervision over contact deformation, friction, and occluded dynamics;
+3. **Zero self-recovery in pure imitation learning**: human teleoperation datasets rarely show recovery from slips or overshot dials, leaving policies stranded once execution drifts out of distribution.
+
+Temporal serialization adds a second bottleneck. As full-duplex streaming studies such as `StreamRUA` highlight, even if neural inference shrinks to $0.2\text{ s}$, physically moving an arm takes $1.5\text{–}3.5\text{ s}$. In a turn-based “observe $\to$ think $\to$ finish moving $\to$ observe again” loop, most reaction latency is spent **waiting for the next opportunity to think**.
+
+## 2. Four Core Paradigms for Embodied Action Generation
+
+| Paradigm | Representative works | Action carrier & mechanism | Core strengths | Primary limits & trade-offs |
+|---|---|---|---|---|
+| **1. Continuous Flow Matching**<br/>*(Flow Matching VLA / WAM)* | $\pi_0 \sim \pi_1$, `GR00T 2 Lightning`, `Helix` | $5\text{–}10$ ODE integration steps from Gaussian noise into continuous action chunks (plus training-time future video latents) | Smooth continuous trajectories; spatial branching resolves multimodal futures without mean blur; strong dexterous contact fidelity | Tightly coupled to embodiment training data; intractable exact $\log \pi(a\mid s)$ complicates standard policy-gradient RL |
+| **2. Compressed Codebooks + Grouped AR**<br/>*(Discrete Action Tokens)* | `SuperSONIC` (`Qwen3.5-9B`), `FAST` DCT tokens | Compress $1.6\text{ s}$ trajectories via DCT or quantized motion/intention tokens; decode in parallel groups autoregressively | $100\%$ native LLM stack, KV cache, and speculative decoding; exact Softmax log-probs plug directly into standard GRPO | Bounded by action-tokenizer reconstruction fidelity on sub-millimeter force transitions |
+| **3. Code as Action**<br/>*(Executable Python + RCR)* | PKU `PyRUA-Coder 1.0` | Write closed-loop Python blocks calling 12 perception/motion APIs with NumPy geometry and brief residual comments (RCR) | Zero real-robot data (pure sim training); zero-shot cross-embodiment via an `Embodiment Card`; $0.91\text{ s}$/turn on one RTX 4090 | Relies on geometric API primitives; cannot express 29-DoF bipedal momentum balance or soft-body kneading dynamics |
+| **4. 1-Step High-Freq RL Cerebellum**<br/>*(System 0 Whole-Body Control)* | `SuperSONIC` System 0, `SONIC`, `SuperMimic` | Compact policy trained over hundreds of millions of parallel physics steps; single forward pass outputs joint targets | $50\text{–}500\text{ Hz}$ ($2\text{–}20\text{ ms}$) hard real-time control; robust stair climbing, push recovery, and fall get-up | No open-world semantics or long-horizon memory; requires compact intention tokens from upper layers |
+
+### 2.1 Continuous Flow Matching and $\pi_1$’s Mixture of Transformers
+
+For continuous trajectory generation, **Flow Matching** has largely replaced multi-step DDPM diffusion and 256-bin per-dimension token autoregression. Given a ground-truth action chunk (or joint action + future video latent) $x_1$, a random Gaussian sample $x_0 \sim \mathcal{N}(0, I)$, and interpolation time $\tau \in [0, 1]$, training constructs straight-line paths:
+
+$$
+x_\tau = (1 - \tau) x_0 + \tau x_1
+$$
+
+and regresses the constant velocity vector conditioned on the backbone’s KV cache:
+
+$$
+\mathcal{L}_{\text{FM}} = \left\| v_\theta(x_\tau, \tau \mid \text{KV}_{\text{backbone}}) - (x_1 - x_0) \right\|^2
+$$
+
+Why does Flow Matching avoid **mean blur** despite also minimizing squared error? Consider an obstacle at $0$ where half of demonstrations veer left ($-10$) and half veer right ($+10$). A deterministic regressor with no random seed must compromise at $0$—crashing straight into the obstacle. Flow Matching samples an initial noise seed $x_0$ and integrates step by step: by mid-trajectory ($\tau \in [0.3, 0.5]$), straight lines heading toward $-10$ and $+10$ have already separated spatially into negative and positive regions, so local velocity vectors point decisively into one clean mode rather than averaging across both.
+
+In **$\pi_1$**, Physical Intelligence elevated this engine into **action-native multimodal pre-training**, extending autonomous physical task horizon (at a $50\%$ progress threshold) nearly $10\times$ from $39\text{ s}$ ($\pi_{0.7}$) to **$6\text{ min }53\text{ s}$**. Rather than classic LLM sparse FFN routing (MoE), $\pi_1$ uses a modality-specialized **Mixture of Transformers (MoT)**:
+
+1. **8B Understanding Backbone (slow clock, $1\text{–}2\text{ s}$)**: handles task-level decomposition and maintains an explicit **textual working memory** of completed subgoals and occluded object states;
+2. **Generation Expert (fast clock, $\sim 250\text{ ms}$)**: uses separate weights to prevent discrete cross-entropy gradients from clashing with continuous flow-matching gradients, while attending directly to the 8B backbone’s KV cache;
+3. **Value Expert**: predicts Value and Q-functions for advantage conditioning, enabling autonomous mid-task failure recovery instead of compounding collapse.
+
+Crucially, $\pi_1$ differs from **classic decoder-free JEPA (e.g., V-JEPA 2)** in how it leverages world modeling:
+
+- **Frozen VAE latents vs. EMA abstract embeddings**: whereas JEPA drops decoders entirely—risking the loss of millimeter-scale contact deformation details—$\pi_1$ predicts future video inside a pre-trained VAE latent space that preserves fine contact geometry without collapse;
+- **Zero video latency at inference via an asymmetric attention mask**: during training, future video tokens attend to action tokens, providing dense physical dynamics supervision, while action tokens are masked from attending to future video tokens. At deployment, the video branch is simply turned off—retaining internalized physical intuition at **zero runtime rendering cost** and without expensive online MPC rollouts.
+
+### 2.2 Compressed Codebooks and Grouped Autoregression
+
+Flow Matching’s main friction point lies in **reinforcement learning**: multi-step ODE integration makes exact action log-probabilities $\log \pi(a\mid s)$ expensive to evaluate.
+
+NVIDIA’s **SuperSONIC** illustrates the alternative cleanly by pairing two distinct System 1 policies atop the exact same $50\text{ Hz}$ System 0 body: `GR00T 2 Lightning` (flow matching over Cosmos world-action representations) and **`Qwen3.5-9B` trained as a grouped autoregressive policy**. By compressing $1.6\text{ s}$ whole-body trajectories and spatial targets into compact **Motion and Intention Tokens** and emitting token groups in parallel, the autoregressive variant inherits standard Softmax probabilities—plugging directly into vanilla GRPO reinforcement learning and LLM speculative decoding while retaining conversational reasoning in the same network.
+
+### 2.3 Code as Action and Residual Contextual Reasoning (RCR)
+
+Peking University’s **PyRUA-Coder 1.0** challenges both teleoperation scaling and verbose chain-of-thought robot agents (`EEF as Action`). By letting a 27B model (`Qwen3.8-27B`) write executable Python blocks inside a persistent session over a 12-function Robot API—computing spatial geometry via NumPy and expressing retries as `if/for` loops—the program itself carries spatial and temporal logic.
+
+To eliminate multi-thousand-token reasoning overhead without losing adaptability, **Residual Contextual Reasoning (RCR)** embeds brief line-level comments between code blocks to capture only task context not natively expressed by syntax, cutting output to $\sim 154\text{ tokens/turn}$ ($18\text{–}45\times$ fewer tokens) and reducing infinite retry loops on unseen benchmarks from $35.8\%$ to $3.3\%$. Trained **exclusively in simulation with zero real-robot data**, it transfers zero-shot to an unseen dual-arm Franka simply by swapping a brief `Embodiment Card`, running locally on a single RTX 4090 at **$0.91\text{ s}$/turn** and reaching $57.1\%$ zero-shot success on `RoboTwin 2.0` ($3.8\times$ top baseline VLAs/WAMs).
+
+### 2.4 Single-Step High-Frequency RL Cerebellum (System 0)
+
+At the bottom $50\text{–}500\text{ Hz}$ ($2\text{–}20\text{ ms}$) whole-body control loop, neither multi-billion-parameter backbones nor 10-step ODE solvers fit the real-time jitter budget. Compact single-step networks trained via massively parallel RL or differentiable simulation (`SuperMimic`, `SONIC`, `SuperSONIC` System 0) remain indispensable.
+
+`SuperSONIC` resolves three long-standing humanoid bottlenecks here: adding **Intention Tokens** so the $50\text{ Hz}$ controller tracks global footfalls and contact targets rather than empty poses; introducing simulator-free **Motion Retokenization** to align torque and feedback responses across controller upgrades (rescuing $90\%$ of legacy teleoperation data and lifting tabletop grasp rates from $63.3\%$ back up to $96.7\%$); and running 2 million closed-loop `Flow-GRPO` trials before deploying camera-only inside a self-contained **Jetson Thor backpack** on Unitree G1.
+
+## 3. Why “Off-the-Shelf VLM + Bolted-On Flow Matching” Is Being Squeezed Out
+
+Putting these four routes beside OpenAI’s late-December releases reveals a sharp squeeze on the **first-generation bolted-on VLA recipe**—taking an off-the-shelf $3\text{B–}7\text{B}$ web VLM, attaching a Flow Matching action head post-hoc, and fine-tuning on narrow real-world teleoperation:
+
+1. **Outclassed in generalization from above**: OpenAI’s **`GPT-Ada`** (unveiled December 21 under the Voyager initiative) treats robot control as a native frontier capability, jumping to **$60.8\%$** full-task success on `BEHAVIOR-1K` (up from `GPT-6.3 Astra`’s $40.4\%$), leading cross-ontology `RoboColiseum II` without task-specific practice, and adapting online from human coaching. Combined with `PyRUA-Coder`’s zero-shot code transfer, narrow teleoperation-tuned small VLMs can no longer compete on open-world reasoning;
+2. **Turn-based latency broken by full-duplex streaming**: `Skydive` ($17\text{–}26\times$ faster continuous video/audio computer-use control) and `GPT-Live-1.2` (full-duplex video where remaining silent is itself a continuous active decision) eliminate the old screenshot-flipbook delay—allowing `Skydive` to drive `SuperSONIC`’s tablet UI directly and tidy an unfamiliar room in under 8 minutes;
+3. **Abandoned even by its pioneers**: Physical Intelligence’s own move from $\pi_0$ to action-native pre-training in $\pi_1$ confirms that post-hoc action heads on frozen web VLMs hit a hard sub-minute ceiling.
+
+Yet viewed from our heterogeneous hardware measurements in [EmbodiedChipBench](https://norin.top/embodied-chip-bench/), **continuous local generation and high-frequency whole-body controllers do not vanish—they retreat to guard the last centimeter of physical contact**, protected by three hard boundaries:
+
+- **The $20\text{ ms}$ real-time and Wi-Fi survival line**: cloud APIs cannot guarantee zero jitter on bipedal stair descent, where two consecutive late ticks at critical phases alter upright stability;
+- **High-dimensional compliant contact**: screen clicks and `move_to(x, y, z)` coordinates cannot specify bimanual cloth folding, wire-harness insertion, or 29-DoF whole-body momentum distribution;
+- **Always-on power and compute economics**: continuous visual monitoring and $0.1\text{ J}$-scale edge control loops demand strict frequency-tier separation from hundred-dollar-per-hour frontier reasoning.
+
+## 4. Two Converging Endgames
+
+```text
+[ Slow Cognition & Full-Duplex Dispatch | Streaming + Async ] ──► Cloud Frontier Models (GPT-Ada / Skydive / Live) or Code Agents (PyRUA-Coder)
+                  │                                               Contract: Executable Code API / Visual Spatial Anchors / Async Context
+                  ▼
+[ Mid-Freq Visuomotor & Physical Intuition | 100~300 ms Edge ] ──► Action-Native WAM (π1)  or  Lightweight System 1 (Flow Matching / Grouped AR)
+                  │                                               Contract: Compact Motion + Global Intention Tokens (Retokenizable)
+                  ▼
+[ Hard Real-Time Whole-Body Control | 2~20 ms Isolated Board ] ──► 1-Step Forward RL / Differentiable-Sim Cerebellum (System 0 / SuperMimic)
+```
+
+As the bolted-on middle layer fades, embodied architectures are crystallizing around two durable paths: **end-to-end action-native WAMs** that internalize world dynamics at pre-training while stripping video latency at inference, and **full-duplex cloud-edge hierarchies** connected by clean, retokenizable interfaces over deterministic edge silicon.
