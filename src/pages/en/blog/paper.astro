@@ -1,0 +1,17 @@
+---
+import PageLayout from '@/layouts/BaseLayout.astro'
+import PaperLibrary from '@/components/papers/PaperLibrary.astro'
+---
+
+<PageLayout
+  meta={{
+    title: 'Paper Library',
+    description:
+      'Norin Embodied AI Paper Library covering Ora, XL-VLA, FACT, LingBot-Touch, SuperMimic, π1, π0.5, OpenVLA, VGGT, JEPA, Dreamer, and full reading archives.'
+  }}
+  highlightColor='#659EB966'
+>
+  <main class='mt-2 w-full pb-12'>
+    <PaperLibrary lang='en' />
+  </main>
+</PageLayout>

@@ -7,19 +7,13 @@ import Section from '@/components/home/Section.astro'
 import BlogStats from '@/components/home/BlogStats.astro'
 import NorinMotto from '@/components/home/NorinMotto.astro'
 import EmbodiedThinkingShowcase from '@/components/home/EmbodiedThinkingShowcase.astro'
+import PaperLibraryShowcase from '@/components/home/PaperLibraryShowcase.astro'
 import avatar from '@/assets/avatar.png'
 import config from '@/site-config'
 
 const orcidUrl = config.personal?.orcid || 'https://orcid.org/0009-0009-2755-1236'
 
 const newsItems = [
-  {
-    date: '2026.12',
-    title: '新增具身认知专题：',
-    detail: '发布《从 π1 看具身智能的长程跃迁》，拆解动作原生预训练、MoT 异步闭环、隐式世界模型与价值强化学习。',
-    href: '/blog/pi1-embodied-intelligence',
-    cta: '阅读全文 →'
-  },
   {
     date: '2026.09',
     title: '保研去向更新：',
@@ -142,6 +136,12 @@ const newsItems = [
       <div id='thinking' class='scroll-mt-24'>
         <Section title='Embodied Notes'>
           <EmbodiedThinkingShowcase lang='zh' />
+        </Section>
+      </div>
+
+      <div id='papers' class='scroll-mt-24'>
+        <Section title='Paper Library'>
+          <PaperLibraryShowcase lang='zh' />
         </Section>
       </div>
 
@@ -277,16 +277,6 @@ const newsItems = [
                     <p class='leading-relaxed text-muted-foreground'>
                       <strong class='font-medium text-foreground'>{item.title}</strong>
                       {item.detail}
-                      {
-                        item.href && (
-                          <a
-                            href={item.href}
-                            class='ml-1.5 inline-flex items-center font-medium text-primary underline decoration-primary/40 underline-offset-4 transition-colors hover:decoration-primary'
-                          >
-                            {item.cta}
-                          </a>
-                        )
-                      }
                     </p>
                   </li>
                 ))

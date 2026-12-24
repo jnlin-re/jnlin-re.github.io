@@ -23,13 +23,6 @@ const headings = [
 
 const newsItems = [
   {
-    date: '2026.12',
-    lead: 'Published Embodied AI Deep Dive:',
-    body: ' Interactive research note on Physical Intelligence π1 covering action-native pretraining, MoT shared KV cache, video VAE world modeling, and advantage-conditioned Flow-RL.',
-    href: '/en/blog/pi1-embodied-intelligence',
-    cta: 'Read note →'
-  },
-  {
     date: '2026.09',
     lead: 'Postgraduate destination update:',
     body: ' Institute of Computing Technology, Chinese Academy of Sciences (ICT, CAS), through recommendation-based admission.'
@@ -165,16 +158,6 @@ const honors = [
             <p class='m-0 leading-relaxed text-muted-foreground'>
               <strong class='font-medium text-foreground'>{item.lead}</strong>
               {item.body}
-              {
-                item.href && (
-                  <a
-                    href={item.href}
-                    class='ml-1.5 inline-flex items-center font-medium text-primary underline decoration-primary/40 underline-offset-4 transition-colors hover:decoration-primary'
-                  >
-                    {item.cta}
-                  </a>
-                )
-              }
             </p>
           </li>
         ))

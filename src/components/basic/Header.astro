@@ -22,10 +22,16 @@ const categoryMap: Record<string, string> = {
 // Define custom order (Research first)
 const categoryOrder = ['research', 'tech', 'novels', 'daily', 'journal']
 
-// Filter and map categories with custom order
-const categories = categoryOrder
+// Filter and map categories with custom order, plus dedicated Paper Library route
+const blogCategories = categoryOrder
   .filter(cat => allCategories.includes(cat))
   .map(cat => ({ slug: cat, name: categoryMap[cat] }))
+
+const categories = [
+  ...blogCategories.slice(0, 1),
+  { slug: 'paper', name: 'Paper Library' },
+  ...blogCategories.slice(1)
+]
 
 // 处理 trailingSlash: 'never' 配置的辅助函数
 function getLocalizedUrl(locale: string | undefined, path: string) {

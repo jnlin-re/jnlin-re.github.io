@@ -4,6 +4,7 @@ import { Button, Card, Icon, Label, SimpleIcon } from '@/components/user'
 import BlogStats from '@/components/home/BlogStats.astro'
 import NorinMotto from '@/components/home/NorinMotto.astro'
 import EmbodiedThinkingShowcase from '@/components/home/EmbodiedThinkingShowcase.astro'
+import PaperLibraryShowcase from '@/components/home/PaperLibraryShowcase.astro'
 import PageLayout from '@/layouts/BaseLayout.astro'
 import Section from '@/components/home/Section.astro'
 import avatar from '@/assets/avatar.png'
@@ -13,14 +14,6 @@ import GitHubActivityCalendar from '@/components/home/GitHubActivityCalendar.ast
 const orcidUrl = config.personal?.orcid || 'https://orcid.org/0009-0009-2755-1236'
 
 const newsItems = [
-  {
-    date: '2026.12',
-    title: 'Launched Embodied AI Notes:',
-    detail:
-      ' Published an interactive deep dive on Physical Intelligence π1 covering action-native pretraining, MoT async control, implicit world modeling, and advantage-conditioned RL.',
-    href: '/en/blog/pi1-embodied-intelligence',
-    cta: 'Read note →'
-  },
   {
     date: '2026.09',
     title: 'Postgraduate destination update:',
@@ -154,6 +147,12 @@ const newsItems = [
       <div id='thinking' class='scroll-mt-24'>
         <Section title='Embodied Notes'>
           <EmbodiedThinkingShowcase lang='en' />
+        </Section>
+      </div>
+
+      <div id='papers' class='scroll-mt-24'>
+        <Section title='Paper Library'>
+          <PaperLibraryShowcase lang='en' />
         </Section>
       </div>
 
@@ -296,16 +295,6 @@ const newsItems = [
                     <p class='leading-relaxed text-muted-foreground'>
                       <strong class='font-medium text-foreground'>{item.title}</strong>
                       {item.detail}
-                      {
-                        item.href && (
-                          <a
-                            href={item.href}
-                            class='ml-1.5 inline-flex items-center font-medium text-primary underline decoration-primary/40 underline-offset-4 transition-colors hover:decoration-primary'
-                          >
-                            {item.cta}
-                          </a>
-                        )
-                      }
                     </p>
                   </li>
                 ))

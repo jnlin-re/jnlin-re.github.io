@@ -23,13 +23,6 @@ const headings = [
 
 const newsItems = [
   {
-    date: '2026.12',
-    lead: '发布具身智能深度研读笔记：',
-    body: '系统梳理 Physical Intelligence π1 的动作原生预训练、MoT 共享 KV Cache 异步控制与优势条件化流匹配 RL。',
-    href: '/blog/pi1-embodied-intelligence',
-    cta: '阅读全文 →'
-  },
-  {
     date: '2026.09',
     lead: '保研去向更新：',
     body: '中国科学院计算技术研究所（中科院计算所）。'
@@ -155,16 +148,6 @@ const honors = [
             <p class='m-0 leading-relaxed text-muted-foreground'>
               <strong class='font-medium text-foreground'>{item.lead}</strong>
               {item.body}
-              {
-                item.href && (
-                  <a
-                    href={item.href}
-                    class='ml-1.5 inline-flex items-center font-medium text-primary underline decoration-primary/40 underline-offset-4 transition-colors hover:decoration-primary'
-                  >
-                    {item.cta}
-                  </a>
-                )
-              }
             </p>
           </li>
         ))

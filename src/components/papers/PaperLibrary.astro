@@ -1,0 +1,741 @@
+---
+import { Icon } from '@/components/user'
+import { PAPER_ENTRIES, PAPER_TRACKS, type PaperTrackId } from '@/data/paper-library'
+
+interface Props {
+  lang?: 'zh' | 'en'
+}
+
+const { lang = 'zh' } = Astro.props
+const isEn = lang === 'en'
+
+const trackMap = Object.fromEntries(PAPER_TRACKS.map((t) => [t.id, t])) as Record<
+  PaperTrackId,
+  (typeof PAPER_TRACKS)[number]
+>
+
+const totalCount = PAPER_ENTRIES.length
+const spotlightCount = PAPER_ENTRIES.filter((p) => p.sources.includes('spotlight')).length
+const historyCount = PAPER_ENTRIES.filter((p) => p.sources.includes('history')).length
+const benchCount = PAPER_ENTRIES.filter((p) => p.sources.includes('benchmarked')).length
+
+const stats = [
+  { value: totalCount, label: isEn ? 'Curated Papers' : '篇精读文献' },
+  { value: PAPER_TRACKS.length, label: isEn ? 'Research Tracks' : '大技术脉络' },
+  { value: spotlightCount, label: isEn ? 'Core Spotlights' : '篇重点收录' },
+  { value: historyCount, label: isEn ? 'Reading History' : '篇历史回溯' },
+  { value: benchCount, label: isEn ? 'Benchmarked / Notes' : '项实测/笔记' }
+]
+---
+
+<div class='flex w-full flex-col gap-y-10' data-paper-library data-lang={lang}>
+  <!-- Hero & KPI Stats -->
+  <section class='flex flex-col gap-4' id='tracks'>
+    <div class='flex flex-col justify-between gap-4 lg:flex-row lg:items-end'>
+      <div class='flex flex-col gap-1.5'>
+        <span class='font-mono text-xs font-semibold uppercase tracking-wider text-primary'>
+          {isEn ? 'Embodied AI Paper Library · Updated 2026.12' : 'EMBODIED AI PAPER LIBRARY · 2026.12 持续更新'}
+        </span>
+        <h1 class='text-2xl font-bold tracking-tight text-foreground sm:text-3xl'>
+          {
+            isEn
+              ? 'Paper Library: VLA, Dexterous Hands, S0 Control & World Models'
+              : '具身智能论文库：VLA、灵巧手、S0 与世界模型'
+          }
+        </h1>
+      </div>
+
+      <div class='flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-border/70 pt-3 lg:border-t-0 lg:pt-0'>
+        {
+          stats.map((s, idx) => (
+            <div class:list={['flex items-baseline gap-1.5', idx > 0 && 'border-l border-border/80 pl-4']}>
+              <span class='font-mono text-xl font-bold tracking-tight text-foreground'>{s.value}</span>
+              <span class='text-xs text-muted-foreground'>{s.label}</span>
+            </div>
+          ))
+        }
+      </div>
+    </div>
+
+    <p class='max-w-4xl text-sm leading-relaxed text-muted-foreground'>
+      {
+        isEn
+          ? 'A structured reading archive spanning the full embodied AI stack—VLA & unified action streams, dexterous manipulation & touch, S0 whole-body dynamics, Dreamer & JEPA world models, 3D geometric perception, and data/systems benchmarks. Includes spotlight additions (Ora, XL-VLA, FACT, LingBot-Touch, SuperMimic, π₁, π₀.₅, OpenVLA, VGGT, JEPA, Dreamer) alongside papers read across past research sessions.'
+          : '系统沉淀我在具身全栈（三维感知 → VLA 决策 → 灵巧手与触觉 → S0 全身控制 → 世界模型 → 数据策展与芯片基准）精读过的核心论文。完整收录本轮重点关注的 Ora、XL-VLA、FACT、LingBot-Touch、SuperMimic、π₁、π₀.₅、OpenVLA、VGGT、JEPA 与 Dreamer 系列，以及全部历史研究对话与站内笔记中回溯整理的核心文献。点击下方任意脉络卡片可一键筛选。'
+      }
+    </p>
+
+    <!-- 6-Track Interactive Cards -->
+    <div class='grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3'>
+      {
+        PAPER_TRACKS.map((track) => {
+          const count = PAPER_ENTRIES.filter((p) => p.track === track.id).length
+          return (
+            <button
+              type='button'
+              data-track-card={track.id}
+              aria-pressed='false'
+              class:list={[
+                'group flex flex-col gap-2 rounded-xl border border-t-[3px] border-border bg-card p-4 text-left shadow-sm transition-all duration-200 hover:-translate-y-0.5 hover:border-primary/40 hover:shadow-md aria-pressed:ring-2 aria-pressed:ring-primary/60',
+                track.borderClass
+              ]}
+            >
+              <div class='flex w-full items-center justify-between gap-2'>
+                <span class:list={['rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold', track.badgeClass]}>
+                  {isEn ? track.shortEn : track.short}
+                </span>
+                <span class='font-mono text-xs text-muted-foreground'>
+                  {count} {isEn ? 'papers' : '篇'}
+                </span>
+              </div>
+              <h2 class='text-sm font-semibold text-foreground transition-colors group-hover:text-primary sm:text-[15px]'>
+                {isEn ? track.nameEn : track.name}
+              </h2>
+              <p class='text-xs leading-relaxed text-muted-foreground'>
+                {isEn ? track.descEn : track.desc}
+              </p>
+            </button>
+          )
+        })
+      }
+    </div>
+  </section>
+
+  <!-- Search, Filters & Quick Matrix Table -->
+  <section class='flex flex-col gap-4 scroll-mt-24' id='matrix'>
+    <div class='flex flex-wrap items-baseline justify-between gap-2'>
+      <h2 class='text-xl font-semibold tracking-tight text-foreground'>
+        {isEn ? 'Search & Quick Reference Matrix' : '检索与横向速查表'}
+      </h2>
+      <span class='font-mono text-xs text-muted-foreground' data-result-meta>
+        {isEn ? `Showing ${totalCount} / ${totalCount} papers` : `当前显示 ${totalCount} / ${totalCount} 篇`}
+      </span>
+    </div>
+
+    <!-- Filter Bar -->
+    <div class='flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm'>
+      <div class='flex flex-wrap items-center justify-between gap-3'>
+        <div class='relative min-w-[240px] flex-1 max-w-lg'>
+          <input
+            type='search'
+            data-lib-search
+            placeholder={
+              isEn
+                ? 'Search title, arXiv, mechanism (e.g. BPTT, JEPA, 30Hz, dexterous, MoT)...'
+                : '搜索论文名、arXiv、关键词（如 BPTT / JEPA / 30Hz / 灵巧手 / 清洗 / MoT）…'
+            }
+            autocomplete='off'
+            class='w-full rounded-xl border border-border bg-background px-3.5 py-2 pr-8 text-sm text-foreground outline-none transition-all placeholder:text-muted-foreground/70 focus:border-primary focus:ring-2 focus:ring-primary/20'
+          />
+          <button
+            type='button'
+            data-search-clear
+            hidden
+            aria-label={isEn ? 'Clear search' : '清空搜索'}
+            class='absolute right-2.5 top-1/2 -translate-y-1/2 px-1 text-base text-muted-foreground hover:text-foreground'
+          >
+            ×
+          </button>
+        </div>
+
+        <div
+          class='inline-flex flex-wrap gap-1 rounded-xl border border-border bg-muted/50 p-1'
+          role='group'
+          aria-label={isEn ? 'Filter by source' : '按来源筛选'}
+          data-source-tabs
+        >
+          {
+            [
+              { id: 'all', label: isEn ? 'All' : '全部来源' },
+              { id: 'spotlight', label: isEn ? 'Spotlight (11)' : `重点新增 (${spotlightCount})` },
+              { id: 'history', label: isEn ? 'Reading Log' : `历史精读 (${historyCount})` },
+              { id: 'benchmarked', label: isEn ? 'Bench / Notes' : `站内实测/笔记 (${benchCount})` }
+            ].map((s, idx) => (
+              <button
+                type='button'
+                data-source-btn={s.id}
+                aria-pressed={idx === 0 ? 'true' : 'false'}
+                class='rounded-lg px-2.5 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-background/70 hover:text-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground'
+              >
+                {s.label}
+              </button>
+            ))
+          }
+        </div>
+      </div>
+
+      <div class='flex flex-wrap items-center justify-between gap-2'>
+        <div
+          class='inline-flex flex-wrap gap-1 rounded-xl border border-border bg-muted/50 p-1'
+          role='group'
+          aria-label={isEn ? 'Filter by track' : '按技术脉络筛选'}
+          data-track-tabs
+        >
+          <button
+            type='button'
+            data-track-btn='all'
+            aria-pressed='true'
+            class='rounded-lg px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-background/70 hover:text-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground'
+          >
+            {isEn ? `All (${totalCount})` : `全部 (${totalCount})`}
+          </button>
+          {
+            PAPER_TRACKS.map((t) => {
+              const c = PAPER_ENTRIES.filter((p) => p.track === t.id).length
+              return (
+                <button
+                  type='button'
+                  data-track-btn={t.id}
+                  aria-pressed='false'
+                  class='rounded-lg px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-background/70 hover:text-foreground aria-pressed:bg-primary aria-pressed:text-primary-foreground'
+                >
+                  {isEn ? t.shortEn : t.short} ({c})
+                </button>
+              )
+            })
+          }
+        </div>
+
+        <button
+          type='button'
+          data-lib-reset
+          class='rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground'
+        >
+          {isEn ? 'Reset Filters' : '重置筛选'}
+        </button>
+      </div>
+    </div>
+
+    <!-- Comparison Table -->
+    <div class='overflow-x-auto rounded-2xl border border-border bg-card shadow-sm'>
+      <table class='w-full border-collapse text-left text-xs sm:text-[13px]'>
+        <thead>
+          <tr class='border-b border-border bg-muted/45 text-muted-foreground'>
+            <th class='whitespace-nowrap px-4 py-3 font-semibold'>{isEn ? 'Paper · Date' : '论文简称 · 时间'}</th>
+            <th class='whitespace-nowrap px-4 py-3 font-semibold'>{isEn ? 'Track / Tags' : '技术脉络 / 来源'}</th>
+            <th class='px-4 py-3 font-semibold'>{isEn ? 'Core Takeaway' : '一句话核心 Idea 与定位'}</th>
+            <th class='whitespace-nowrap px-4 py-3 font-semibold'>{isEn ? 'Links' : '快捷直达'}</th>
+          </tr>
+        </thead>
+        <tbody class='divide-y divide-border/70'>
+          {
+            PAPER_ENTRIES.map((p) => {
+              const tr = trackMap[p.track]
+              const noteHref = isEn ? p.links.noteEn || p.links.noteZh : p.links.noteZh
+              const searchBlob = [
+                p.short,
+                p.shortEn || '',
+                p.titleEn,
+                p.titleZh,
+                p.venue,
+                p.venueEn || '',
+                p.date,
+                p.oneLiner,
+                p.oneLinerEn,
+                p.problem,
+                p.problemEn,
+                p.takeaway,
+                p.takeawayEn,
+                p.keywords.join(' '),
+                p.mechanisms.join(' '),
+                p.citation
+              ]
+                .join(' ')
+                .replace(/<[^>]+>/g, ' ')
+                .toLowerCase()
+
+              return (
+                <tr
+                  data-lib-row
+                  data-track={p.track}
+                  data-sources={p.sources.join(' ')}
+                  data-search={searchBlob}
+                  class='align-top transition-colors hover:bg-muted/35'
+                >
+                  <td class='whitespace-nowrap px-4 py-3'>
+                    <div class='font-semibold text-foreground'>{isEn ? p.shortEn || p.short : p.short}</div>
+                    <div class='mt-0.5 font-mono text-[11px] text-muted-foreground'>{p.date}</div>
+                  </td>
+                  <td class='px-4 py-3'>
+                    <div class='flex flex-wrap gap-1'>
+                      <span class:list={['rounded border px-1.5 py-0.5 font-mono text-[10.5px] font-semibold', tr.badgeClass]}>
+                        {isEn ? tr.shortEn : tr.short}
+                      </span>
+                      {p.sources.includes('spotlight') && (
+                        <span class='rounded bg-primary px-1.5 py-0.5 font-mono text-[10px] font-semibold text-primary-foreground'>
+                          {isEn ? 'Spotlight' : '重点'}
+                        </span>
+                      )}
+                      {p.sources.includes('benchmarked') && (
+                        <span class='rounded border border-emerald-500/35 bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300'>
+                          {isEn ? 'Live' : '站内'}
+                        </span>
+                      )}
+                    </div>
+                  </td>
+                  <td class='px-4 py-3'>
+                    <div class='leading-relaxed text-foreground/90'>{isEn ? p.oneLinerEn : p.oneLiner}</div>
+                    <div class='mt-0.5 font-mono text-[11px] text-muted-foreground'>{isEn ? p.venueEn || p.venue : p.venue}</div>
+                  </td>
+                  <td class='whitespace-nowrap px-4 py-3'>
+                    <div class='flex flex-wrap gap-1.5'>
+                      <a
+                        href={`#paper-${p.id}`}
+                        data-jump={`paper-${p.id}`}
+                        class='rounded-md border border-border bg-muted/60 px-2 py-1 text-[11px] font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary'
+                      >
+                        {isEn ? 'Notes ↓' : '精读 ↓'}
+                      </a>
+                      {p.links.arxiv && (
+                        <a
+                          href={p.links.arxiv}
+                          target='_blank'
+                          rel='noopener noreferrer'
+                          class='rounded-md border border-border bg-background px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary'
+                        >
+                          arXiv ↗
+                        </a>
+                      )}
+                      {p.links.code && (
+                        <a
+                          href={p.links.code}
+                          target='_blank'
+                          rel='noopener noreferrer'
+                          class='rounded-md border border-border bg-background px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary'
+                        >
+                          Code ↗
+                        </a>
+                      )}
+                      {noteHref && (
+                        <a
+                          href={noteHref}
+                          class='rounded-md border border-primary/35 bg-primary/10 px-2 py-1 text-[11px] font-medium text-primary transition-colors hover:bg-primary/20'
+                        >
+                          {isEn ? 'Post →' : '研读 →'}
+                        </a>
+                      )}
+                      {!noteHref && p.links.bench && (
+                        <a
+                          href={p.links.bench}
+                          target='_blank'
+                          rel='noopener noreferrer'
+                          class='rounded-md border border-primary/35 bg-primary/10 px-2 py-1 text-[11px] font-medium text-primary transition-colors hover:bg-primary/20'
+                        >
+                          {isEn ? 'Bench ↗' : '实测 ↗'}
+                        </a>
+                      )}
+                    </div>
+                  </td>
+                </tr>
+              )
+            })
+          }
+        </tbody>
+      </table>
+      <div data-empty-table hidden class='px-6 py-10 text-center text-sm text-muted-foreground'>
+        {isEn ? 'No matching papers. Try clearing the search or resetting filters.' : '没有匹配的论文，请尝试清空关键词或重置筛选条件。'}
+      </div>
+    </div>
+  </section>
+
+  <!-- Detailed 3-Column Reading Cards -->
+  <section class='flex flex-col gap-4 scroll-mt-24' id='cards'>
+    <div class='flex flex-wrap items-baseline justify-between gap-2'>
+      <h2 class='text-xl font-semibold tracking-tight text-foreground'>
+        {isEn ? 'Detailed Reading Notes' : '逐篇深度精读卡片'}
+      </h2>
+      <p class='text-xs text-muted-foreground'>
+        {
+          isEn
+            ? 'Problem → Architecture & Mechanisms → Takeaways & Links · One-click citation copy'
+            : '按「核心痛点 → 架构机制 → 关键结论与关联」三栏拆解 · 支持一键复制引用'
+        }
+      </p>
+    </div>
+
+    <div class='flex flex-col gap-4' data-cards-wrap>
+      {
+        PAPER_ENTRIES.map((p) => {
+          const tr = trackMap[p.track]
+          const noteHref = isEn ? p.links.noteEn || p.links.noteZh : p.links.noteZh
+          const searchBlob = [
+            p.short,
+            p.shortEn || '',
+            p.titleEn,
+            p.titleZh,
+            p.venue,
+            p.venueEn || '',
+            p.date,
+            p.oneLiner,
+            p.oneLinerEn,
+            p.problem,
+            p.problemEn,
+            p.takeaway,
+            p.takeawayEn,
+            p.keywords.join(' '),
+            p.mechanisms.join(' '),
+            p.citation
+          ]
+            .join(' ')
+            .replace(/<[^>]+>/g, ' ')
+            .toLowerCase()
+
+          return (
+            <article
+              id={`paper-${p.id}`}
+              data-lib-card
+              data-track={p.track}
+              data-sources={p.sources.join(' ')}
+              data-search={searchBlob}
+              class:list={[
+                'scroll-mt-24 flex flex-col gap-3.5 rounded-2xl border bg-card p-5 shadow-sm transition-all duration-200 hover:shadow-md sm:p-6',
+                p.sources.includes('spotlight') ? 'border-primary/35' : 'border-border'
+              ]}
+            >
+              <!-- Card Header -->
+              <div class='flex flex-col justify-between gap-3 lg:flex-row lg:items-start'>
+                <div class='min-w-0 flex-1'>
+                  <div class='mb-2 flex flex-wrap items-center gap-1.5'>
+                    <span class:list={['rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold', tr.badgeClass]}>
+                      {isEn ? tr.nameEn : tr.name}
+                    </span>
+                    <span class='rounded-md border border-border bg-muted/50 px-2 py-0.5 font-mono text-[11px] text-muted-foreground'>
+                      {isEn ? p.venueEn || p.venue : p.venue} · {p.date}
+                    </span>
+                    {p.sources.includes('spotlight') && (
+                      <span class='rounded-md bg-primary px-2 py-0.5 font-mono text-[10.5px] font-semibold text-primary-foreground'>
+                        {isEn ? 'Spotlight' : '重点收录'}
+                      </span>
+                    )}
+                    {p.sources.includes('history') && (
+                      <span class='rounded-md border border-border bg-muted/40 px-2 py-0.5 font-mono text-[10.5px] text-muted-foreground'>
+                        {isEn ? 'Reading Log' : '历史精读'}
+                      </span>
+                    )}
+                    {p.sources.includes('benchmarked') && (
+                      <span class='rounded-md border border-emerald-500/35 bg-emerald-500/12 px-2 py-0.5 font-mono text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-300'>
+                        {isEn ? 'Bench / Note' : '站内实测/笔记'}
+                      </span>
+                    )}
+                  </div>
+
+                  <h3 class='text-base font-bold leading-snug tracking-tight text-foreground sm:text-lg'>
+                    {p.titleEn}
+                  </h3>
+                  <p class='mt-1 text-sm font-medium text-primary'>
+                    {isEn ? p.oneLinerEn : p.titleZh}
+                  </p>
+                </div>
+
+                <!-- Action Buttons -->
+                <div class='flex flex-wrap items-center gap-2 shrink-0'>
+                  {p.links.arxiv && (
+                    <a
+                      href={p.links.arxiv}
+                      target='_blank'
+                      rel='noopener noreferrer'
+                      class='inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90'
+                    >
+                      arXiv ↗
+                    </a>
+                  )}
+                  {!p.links.arxiv && p.links.code && (
+                    <a
+                      href={p.links.code}
+                      target='_blank'
+                      rel='noopener noreferrer'
+                      class='inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90'
+                    >
+                      GitHub ↗
+                    </a>
+                  )}
+                  {!p.links.arxiv && !p.links.code && p.links.project && (
+                    <a
+                      href={p.links.project}
+                      target='_blank'
+                      rel='noopener noreferrer'
+                      class='inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90'
+                    >
+                      {isEn ? 'Official Page ↗' : '官方主页 ↗'}
+                    </a>
+                  )}
+                  {p.links.arxiv && p.links.code && (
+                    <a
+                      href={p.links.code}
+                      target='_blank'
+                      rel='noopener noreferrer'
+                      class='inline-flex items-center gap-1 rounded-lg border border-border bg-muted/50 px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary'
+                    >
+                      <Icon name='github' class='size-3.5' />
+                      GitHub ↗
+                    </a>
+                  )}
+                  {p.links.project && (p.links.arxiv || p.links.code) && (
+                    <a
+                      href={p.links.project}
+                      target='_blank'
+                      rel='noopener noreferrer'
+                      class='inline-flex items-center gap-1 rounded-lg border border-border bg-muted/50 px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary'
+                    >
+                      {isEn ? 'Project ↗' : '项目/关联 ↗'}
+                    </a>
+                  )}
+                  {noteHref && (
+                    <a
+                      href={noteHref}
+                      class='inline-flex items-center gap-1 rounded-lg border border-primary/40 bg-primary/10 px-2.5 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/20'
+                    >
+                      <Icon name='document' class='size-3.5' />
+                      {isEn ? 'Read Blog Note →' : '站内深度研读 →'}
+                    </a>
+                  )}
+                  {p.links.bench && (
+                    <a
+                      href={p.links.bench}
+                      target='_blank'
+                      rel='noopener noreferrer'
+                      class='inline-flex items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-500/20 dark:text-emerald-300'
+                    >
+                      {isEn ? 'Benchmark ↗' : '查看实测数据 ↗'}
+                    </a>
+                  )}
+                  <button
+                    type='button'
+                    data-copy-cite={p.citation}
+                    class='inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground'
+                  >
+                    {isEn ? 'Copy Cite' : '复制引用'}
+                  </button>
+                </div>
+              </div>
+
+              <!-- 3-Column Breakdown -->
+              <div class='grid grid-cols-1 gap-3 lg:grid-cols-[0.95fr_1.35fr_0.95fr]'>
+                <div class='rounded-xl border border-border/70 bg-muted/30 p-3.5'>
+                  <h4 class='mb-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-primary'>
+                    {isEn ? 'Core Problem' : '核心痛点 · 解决什么问题'}
+                  </h4>
+                  <p class='m-0 text-xs leading-relaxed text-muted-foreground sm:text-[13px]'>
+                    {isEn ? p.problemEn : p.problem}
+                  </p>
+                </div>
+
+                <div class='rounded-xl border border-border/70 bg-muted/30 p-3.5'>
+                  <h4 class='mb-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-primary'>
+                    {isEn ? 'Architecture & Key Mechanisms' : '方法架构 · 核心机制拆解'}
+                  </h4>
+                  <ul class='m-0 space-y-1.5 pl-4 text-xs leading-relaxed text-muted-foreground sm:text-[13px]'>
+                    {(isEn ? p.mechanismsEn : p.mechanisms).map((m) => (
+                      <li set:html={m} />
+                    ))}
+                  </ul>
+                </div>
+
+                <div class='rounded-xl border border-border/70 bg-muted/30 p-3.5'>
+                  <h4 class='mb-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-primary'>
+                    {isEn ? 'Takeaways, Limits & Links' : '关键结论 · 局限与关联'}
+                  </h4>
+                  <p
+                    class='m-0 text-xs leading-relaxed text-muted-foreground sm:text-[13px]'
+                    set:html={isEn ? p.takeawayEn : p.takeaway}
+                  />
+                </div>
+              </div>
+
+              <!-- Footer Keywords & Reading Log Trace -->
+              <div class='flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2.5 text-[11px]'>
+                <div class='flex flex-wrap gap-1.5'>
+                  {p.keywords.map((kw) => (
+                    <span class='rounded-full border border-border bg-muted/45 px-2 py-0.5 font-mono text-muted-foreground'>
+                      {kw}
+                    </span>
+                  ))}
+                </div>
+                <span class='font-mono text-muted-foreground'>
+                  {isEn ? p.historyNoteEn : p.historyNote}
+                </span>
+              </div>
+            </article>
+          )
+        })
+      }
+
+      <div data-empty-cards hidden class='rounded-2xl border border-border bg-card p-10 text-center text-sm text-muted-foreground'>
+        {isEn ? `No papers match your filters. Click "Reset Filters" to view all ${totalCount} entries.` : `未检索到符合条件的论文，点击上方「重置筛选」查看全部 ${totalCount} 篇文献。`}
+      </div>
+    </div>
+  </section>
+</div>
+
+<script>
+  document.querySelectorAll<HTMLElement>('[data-paper-library]').forEach((root) => {
+    if (root.dataset.bound === 'true') return
+    root.dataset.bound = 'true'
+
+    const isEn = root.dataset.lang === 'en'
+    const rows = [...root.querySelectorAll<HTMLTableRowElement>('[data-lib-row]')]
+    const cards = [...root.querySelectorAll<HTMLElement>('[data-lib-card]')]
+    const trackCards = [...root.querySelectorAll<HTMLButtonElement>('[data-track-card]')]
+    const trackBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-track-btn]')]
+    const sourceBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-source-btn]')]
+    const searchInput = root.querySelector<HTMLInputElement>('[data-lib-search]')
+    const searchClear = root.querySelector<HTMLButtonElement>('[data-search-clear]')
+    const resetBtn = root.querySelector<HTMLButtonElement>('[data-lib-reset]')
+    const resultMeta = root.querySelector<HTMLElement>('[data-result-meta]')
+    const emptyTable = root.querySelector<HTMLElement>('[data-empty-table]')
+    const emptyCards = root.querySelector<HTMLElement>('[data-empty-cards]')
+
+    let activeTrack = 'all'
+    let activeSource = 'all'
+    let query = ''
+
+    const applyFilters = () => {
+      const tokens = query ? query.split(/\s+/).filter(Boolean) : []
+      let shown = 0
+
+      const testEl = (el: HTMLElement) => {
+        if (activeTrack !== 'all' && el.dataset.track !== activeTrack) return false
+        const srcs = (el.dataset.sources || '').split(' ')
+        if (activeSource !== 'all' && !srcs.includes(activeSource)) return false
+        if (tokens.length > 0) {
+          const hay = el.dataset.search || ''
+          if (!tokens.every((t) => hay.includes(t))) return false
+        }
+        return true
+      }
+
+      rows.forEach((row) => {
+        const ok = testEl(row)
+        row.hidden = !ok
+        row.classList.toggle('hidden', !ok)
+      })
+      cards.forEach((card) => {
+        const ok = testEl(card)
+        card.hidden = !ok
+        card.classList.toggle('hidden', !ok)
+        if (ok) shown++
+      })
+
+      trackCards.forEach((b) =>
+        b.setAttribute('aria-pressed', String(b.dataset.trackCard === activeTrack))
+      )
+      trackBtns.forEach((b) =>
+        b.setAttribute('aria-pressed', String(b.dataset.trackBtn === activeTrack))
+      )
+      sourceBtns.forEach((b) =>
+        b.setAttribute('aria-pressed', String(b.dataset.sourceBtn === activeSource))
+      )
+
+      if (resultMeta) {
+        resultMeta.textContent = isEn
+          ? `Showing ${shown} / ${cards.length} papers`
+          : `当前显示 ${shown} / ${cards.length} 篇`
+      }
+      if (emptyTable) {
+        emptyTable.hidden = shown > 0
+        emptyTable.classList.toggle('hidden', shown > 0)
+      }
+      if (emptyCards) {
+        emptyCards.hidden = shown > 0
+        emptyCards.classList.toggle('hidden', shown > 0)
+      }
+    }
+
+    // Read optional ?track= or ?source= query param on initial load
+    const params = new URLSearchParams(window.location.search)
+    const initTrack = params.get('track')
+    if (initTrack && trackBtns.some((b) => b.dataset.trackBtn === initTrack)) {
+      activeTrack = initTrack
+    }
+    const initSource = params.get('source')
+    if (initSource && sourceBtns.some((b) => b.dataset.sourceBtn === initSource)) {
+      activeSource = initSource
+    }
+
+    trackCards.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        const id = btn.dataset.trackCard || 'all'
+        activeTrack = activeTrack === id ? 'all' : id
+        applyFilters()
+        root.querySelector('#matrix')?.scrollIntoView({ behavior: 'smooth' })
+      })
+    })
+
+    trackBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeTrack = btn.dataset.trackBtn || 'all'
+        applyFilters()
+      })
+    })
+
+    sourceBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeSource = btn.dataset.sourceBtn || 'all'
+        applyFilters()
+      })
+    })
+
+    searchInput?.addEventListener('input', () => {
+      query = searchInput.value.trim().toLowerCase()
+      if (searchClear) searchClear.hidden = query.length === 0
+      applyFilters()
+    })
+
+    searchClear?.addEventListener('click', () => {
+      if (!searchInput) return
+      searchInput.value = ''
+      query = ''
+      searchClear.hidden = true
+      applyFilters()
+      searchInput.focus()
+    })
+
+    resetBtn?.addEventListener('click', () => {
+      activeTrack = 'all'
+      activeSource = 'all'
+      query = ''
+      if (searchInput) searchInput.value = ''
+      if (searchClear) searchClear.hidden = true
+      applyFilters()
+    })
+
+    root.addEventListener('click', (ev) => {
+      const target = ev.target as HTMLElement | null
+      const copyBtn = target?.closest<HTMLButtonElement>('[data-copy-cite]')
+      if (copyBtn) {
+        const text = copyBtn.dataset.copyCite || ''
+        if (navigator.clipboard?.writeText) {
+          navigator.clipboard
+            .writeText(text)
+            .then(() => {
+              const old = copyBtn.textContent
+              copyBtn.textContent = isEn ? 'Copied ✓' : '已复制 ✓'
+              setTimeout(() => {
+                copyBtn.textContent = old
+              }, 1400)
+            })
+            .catch(() => {})
+        }
+        return
+      }
+
+      const jumpLink = target?.closest<HTMLAnchorElement>('[data-jump]')
+      if (jumpLink) {
+        const id = jumpLink.dataset.jump
+        const el = id ? document.getElementById(id) : null
+        if (el) {
+          el.classList.add('ring-2', 'ring-primary/50')
+          setTimeout(() => el.classList.remove('ring-2', 'ring-primary/50'), 1400)
+        }
+      }
+    })
+
+    applyFilters()
+  })
+</script>
+
+<style>
+  [data-paper-library] [hidden] {
+    display: none !important;
+  }
+</style>

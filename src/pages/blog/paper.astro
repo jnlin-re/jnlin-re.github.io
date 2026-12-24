@@ -1,0 +1,17 @@
+---
+import PageLayout from '@/layouts/BaseLayout.astro'
+import PaperLibrary from '@/components/papers/PaperLibrary.astro'
+---
+
+<PageLayout
+  meta={{
+    title: '论文库 · Paper Library',
+    description:
+      'Norin 的具身智能精读论文库：覆盖 Ora、XL-VLA、FACT、LingBot-Touch、SuperMimic、π1、π0.5、OpenVLA、VGGT、JEPA 与 Dreamer 系列及全部历史研读文献。'
+  }}
+  highlightColor='#659EB966'
+>
+  <main class='mt-2 w-full pb-12'>
+    <PaperLibrary lang='zh' />
+  </main>
+</PageLayout>
