@@ -100,9 +100,9 @@ export const PAPER_TRACKS: PaperTrack[] = [
     shortEn: 'S0 / WBC',
     badgeClass: 'border-emerald-500/30 bg-emerald-500/10 text-emerald-700 dark:text-emerald-300',
     borderClass: 'border-t-emerald-500/70',
-    desc: '人形机器人脊髓层（System 0）：SuperMimic、∇Mimic、SONIC、FlashSAC 与高频安全逆解（PolicyIK / OSCBF）。',
+    desc: '人形机器人脊髓层（System 0）：SuperMimic、MimicNow（15 分钟零失败全覆盖）、Super Visual Mimic（7 小时视觉跑酷）、∇Mimic、SONIC、FlashSAC 与高频安全逆解（PolicyIK / OSCBF）。',
     descEn:
-      'Humanoid spinal-cord priors (System 0): SuperMimic, ∇Mimic, SONIC, FlashSAC, plus high-frequency IK and safety filters (PolicyIK / OSCBF).'
+      'Humanoid spinal-cord priors (System 0): SuperMimic, MimicNow (15-min full coverage), Super Visual Mimic (perceptive parkour), ∇Mimic, SONIC, FlashSAC, plus PolicyIK and OSCBF.'
   },
   {
     id: 'world',
@@ -144,6 +144,90 @@ export const PAPER_TRACKS: PaperTrack[] = [
 
 export const PAPER_ENTRIES: PaperEntry[] = [
   /* 按时间倒序排列（最新在前） · 当前重点仅保留 Ora 与 SuperMimic */
+  {
+    id: 'mimicnow',
+    short: 'MimicNow',
+    shortEn: 'MimicNow',
+    track: 'wbc',
+    sources: ['history'],
+    date: '2026-12-23',
+    sortDate: '2026-12-23',
+    venue: 'UC Berkeley + UChicago · arXiv:2612.39768 (开源)',
+    venueEn: 'UC Berkeley + UChicago · arXiv:2612.39768 (Open-Source)',
+    titleEn: 'MimicNow: Full-Coverage, Large-Scale Motion Tracking in Minutes via World-Model Curricula',
+    titleZh: '世界模型课程考官 + 碰撞前可靠域屏障：单张 RTX 5090 仅 15 分钟零失误追踪 12.9 万动作',
+    oneLiner:
+      '把 SuperMimic 的同一可微世界模型升级为“训练器 + 全库考官 + 安全屏障”：在单张消费级 RTX 5090 上仅 15 分钟（0.25 GPUh，比 SuperMimic 再省 78.4×）实现 129,514 条 BONES-SEED 动作 0 失败全覆盖并零样本上真机宇树 G1。',
+    oneLinerEn:
+      'Turns the learned world model into a fast full-library examiner plus a pre-contact reliable-region barrier—achieving 0/129,514 failures on BONES-SEED in 15 min on one RTX 5090 (78.4× fewer GPU-hours than SuperMimic) with zero-shot Unitree G1 transfer.',
+    problem:
+      'SuperMimic 虽把训练压缩到数小时，但要把 129,514 条含自碰撞动作的最后长尾失败清零仍需 2×H100 跑 9.8 小时（19.6 GPUh）；且失败动作随随机种子漂移、物理引擎反复全库体检太慢，学习型世界模型在肢体自碰撞附近误差暴涨 2.35× 会把梯度带偏。',
+    problemEn:
+      'Reaching 0 failures across 129,514 self-collision-enabled motions still costs SuperMimic 19.6 GPU-hours: failing clips shift across random seeds, full-library physics evaluation is too slow, and world-model error spikes 2.35× once limbs touch.',
+    mechanisms: [
+      '<strong>世界模型课程考官（World-Model-Guided Curriculum）</strong>：不调用慢速物理仿真器，直接在世界模型想象空间里筛查全库 129,514 条动作——比物理仿真快 <strong>10× 以上</strong>，首轮即可捕获 <strong>97%</strong> 的真实失败；配合 <strong>Thompson 采样</strong>、跨轮状态重置与左右镜像等变性定向专练顽固动作。',
+      '<strong>碰撞前可靠域屏障（Reliable-Region Barrier）</strong>：基于机器人自身碰撞几何在全身体段对之间施加间隙势垒（全身 1 cm 裕度、双腿之间 5 cm 裕度），在物理接触与穿模发生<strong>之前</strong>把 BPTT 更新拉回世界模型高置信域，单此项即将平均失败片段从 <strong>17.2 条降至 0 条</strong>。',
+      '<strong>15 分钟端到端极限复现</strong>：单张 RTX 5090 从进程启动到最终权重（含内核编译）总计 900 秒，10 组随机种子全部实现 <strong>0 / 129,514 失败</strong>（归一化回报 <code>0.9535 ± 0.0009</code>）。'
+    ],
+    mechanismsEn: [
+      '<strong>World-Model-Guided Curriculum</strong>: Screens all 129,514 motions directly inside imagination (>10× faster than physics, catching 97% of true failures on pass 1) and pairs Thompson sampling, carried-state resets, and reflection equivariance.',
+      '<strong>Reliable-Region Barrier</strong>: Uses robot collision geometry (1 cm whole-body margin, 5 cm leg margin) to keep imagined BPTT updates away from near-contact zones where world-model error spikes 2.35×, cutting failures from 17.2 → 0 per run.',
+      '<strong>15-Minute Consumer-GPU Reproducibility</strong>: 900 s wall-clock on one RTX 5090 (compilation included) achieves <strong>0 / 129,514 failures</strong> across all 10 seeds (normalized return <code>0.9535 ± 0.0009</code>).'
+    ],
+    takeaway:
+      'SuperMimic 在“极致训练效率 + 100% 零失误全覆盖”方向上的直接继任里程碑：证明了同一个可微世界模型不仅能训策略，还能自我体检做课程调度并划定梯度可靠边界，把百卡集群级人形 S0 门槛彻底打到单张消费级显卡 15 分钟。',
+    takeawayEn:
+      'Direct successor to SuperMimic for full-coverage scaling: proves one differentiable world model can simultaneously train the policy, audit 129k motions for failures, and enforce safe gradient boundaries in 15 minutes on a consumer GPU.',
+    keywords: ['SuperMimic 演进', '世界模型课程', '可靠域屏障', 'RTX 5090 15分钟', '0/129514 失败', '宇树 G1'],
+    historyNote: '2026-12-25 专题精读 · SuperMimic 同源效率突破线（单卡 15 分钟全覆盖）',
+    historyNoteEn: 'Added 2026-12-25 · Direct SuperMimic successor achieving 15-min full-coverage tracking',
+    links: {
+      arxiv: 'https://arxiv.org/abs/2612.39768',
+      code: 'https://github.com/wangyenjen/MimicNow',
+      project: 'https://mimicnow.github.io/'
+    },
+    citation:
+      'Wang, Deng, Jiang, Sastry, Qi, Abbeel. MimicNow: Full-Coverage, Large-Scale Motion Tracking in Minutes via World-Model Curricula. arXiv:2612.39768, Dec 2026.',
+    bibtex: `@misc{wang2026mimicnow,
+  title={MimicNow: Full-Coverage, Large-Scale Motion Tracking in Minutes via World-Model Curricula},
+  author={Yen-Jen Wang and Shuying Deng and Haozhe Jiang and S. Shankar Sastry and Haozhi Qi and Pieter Abbeel},
+  year={2026},
+  month=dec,
+  eprint={2612.39768},
+  archivePrefix={arXiv},
+  url={https://arxiv.org/abs/2612.39768}
+}`,
+    demos: [
+      {
+        title: '宇树 G1 真机一镜到底连续串联多动作',
+        titleEn: 'Unitree G1 Uncut Real-Time Multi-Motion Chaining',
+        metric: '1× 原速实拍 · 单策略零样本部署',
+        metricEn: '1× real time · Single-policy zero-shot G1',
+        caption: '单张 RTX 5090 训练 15 分钟得到的唯一策略，在宇树 G1 真机上一镜到底连续衔接扭胯、侧跳、舞蹈、原地慢跑、起身与奔跑空翻。',
+        captionEn: 'One policy trained in 15 minutes on a single RTX 5090 smoothly chains hip twists, side hops, dance, jogging, standing up, and running flips on a physical Unitree G1.',
+        kind: 'video',
+        poster: '/media/papers/mimicnow-real.jpg',
+        src: 'https://mimicnow.github.io/media/real_onetake.mp4',
+        sourceUrl: 'https://mimicnow.github.io/#reality',
+        sourceLabel: 'MimicNow 官方项目页',
+        sourceLabelEn: 'MimicNow Official Page'
+      },
+      {
+        title: '129,514 条动作全覆盖与 MuJoCo 高动态展示',
+        titleEn: '129,514-Motion Full Coverage & Agile MuJoCo Showcase',
+        metric: '0 / 129,514 失败 · 比 SuperMimic 再省 78.4×',
+        metricEn: '0 / 129,514 failures · 78.4× less compute than SuperMimic',
+        caption: '展示单一策略覆盖整个 BONES-SEED 动作库（含 360° 翻转、高难度旋转与跳跃），项目页另提供浏览器端 MuJoCo 实时交互试玩。',
+        captionEn: 'Full-library tracking showcase covering 360° flips, agile spins, and jumps; the project page also runs the 15-minute policy live in browser MuJoCo.',
+        kind: 'video',
+        poster: '/media/papers/mimicnow-hero.jpg',
+        src: 'https://mimicnow.github.io/media/hero.mp4',
+        sourceUrl: 'https://mimicnow.github.io/#demo',
+        sourceLabel: '在线试玩 Live Demo',
+        sourceLabelEn: 'Try Live Browser Demo'
+      }
+    ]
+  },
   {
     id: 'gpt-ada',
     short: 'GPT-Ada (Voyager)',
@@ -298,6 +382,90 @@ export const PAPER_ENTRIES: PaperEntry[] = [
     },
     citation:
       'Physical Intelligence. π₁: Action-Native Generalist Foundation Model for Robotics. Dec 2026. https://pi1.pi.website'
+  },
+  {
+    id: 'super-visual-mimic',
+    short: 'Super Visual Mimic',
+    shortEn: 'Super Visual Mimic',
+    track: 'wbc',
+    sources: ['history'],
+    date: '2026-12-15',
+    sortDate: '2026-12-15',
+    venue: 'Yale + MIT SPARK/REALM + UCSD · arXiv:2612.23596 (开源)',
+    venueEn: 'Yale + MIT SPARK/REALM + UCSD · arXiv:2612.23596 (Open-Source)',
+    titleEn: 'Super Visual Mimic: Learning Perceptive Humanoid Control in Hours',
+    titleZh: '地形感知世界模型 + 共享运动解码器单阶段联训：单卡 7 小时学会人形视觉跑酷越障',
+    oneLiner:
+      '把 SuperMimic 从盲态平地跟踪推进到机载深度视觉感知控制：48 地形探针可微世界模型 + 特权/视觉双路共享运动解码器 + 截断渲染反传，单卡不到 2 小时反超 41 GPUh 的 PHP，7 小时训出单策略通用视觉跑酷并实机部署 MIT 宇树 G1。',
+    oneLinerEn:
+      'Extends SuperMimic to onboard perceptive parkour in a single stage via a 48-probe terrain-aware differentiable world model, shared motor decoder, and stop-gradient depth rendering—beating 41-GPUh PHP in <2h and mastering generalist visual parkour in 7h on 1 GPU.',
+    problem:
+      '盲态全身追踪（SuperMimic / MimicNow）看不见前方障碍；而传统通用视觉跑酷人形策略（如 PHP）必须走冗长昂贵的多阶段流程（先训十余个特权专家，再花数十 GPU 小时做 DAgger 视觉蒸馏），且渲染器反向传播拖垮训练速度。',
+    problemEn:
+      'Blind whole-body trackers cannot see obstacles, while prior generalist perceptive parkour controllers (e.g. PHP) rely on costly multi-stage teacher training and DAgger distillation.',
+    mechanisms: [
+      '<strong>48 地形探针可微世界模型（Terrain-Aware World Model）</strong>：在世界模型中输入机器人周边 48 个局部地形探针（带符号距离 SDF 与表面法向），精准预测手撑 76 cm 箱体、跨越 40 cm 沟壑与攀爬 1.34 m 高墙时的接触动力学。',
+      '<strong>双路并行 + 共享运动解码器 + 隐码对齐（单阶段）</strong>：4,096 并行环境一分为二（2,048 特权追踪器 + 2,048 视觉策略仅看 <code>87×58</code> 深度图，节省一半渲染开销），两边输出 32 维隐码喂给<strong>同一共享运动解码器</strong>；32 步想象推演中以特权隐码为目标单向对齐视觉编码器。',
+      '<strong>深度图截断反传（2.2× 提速）+ 纯视觉 50Hz 部署</strong>：梯度在深度图像处截断跳过渲染器反传（1.9h vs 4.2h）；真机部署彻底卸掉参考动作、追踪器与世界模型，仅凭 <code>视觉编码器 + 共享解码器</code> 以 50Hz 自主衔接 16 类越障技能。'
+    ],
+    mechanismsEn: [
+      '<strong>48-Probe Terrain-Aware World Model</strong>: Augments the differentiable dynamics model with 48 local SDF and surface-normal probes to predict handplants, box vaults, and wall contacts accurately.',
+      '<strong>Single-Stage Dual Rollouts + Shared Motor Decoder</strong>: Splits 4,096 environments evenly between a privileged tracker and an <code>87×58</code> depth visual policy sharing one motor decoder (cutting rendering cost in half), aligning 32D latent codes during 32-step imagination.',
+      '<strong>Stop-Gradient at Depth Image (2.2× Faster)</strong>: Skips differentiable rendering backprop (1.9h vs 4.2h); deploys only visual encoder + shared motor decoder at 50Hz on Unitree G1 with zero reference clips.'
+    ],
+    takeaway:
+      'SuperMimic 迈向“带视觉眼睛的通用 System 0”的关键拼图：无需独立高层动作生成器即可按眼前深度地形与方向指令自主选技能、组合动作，并跨物理引擎零样本迁移至真机宇树 G1。',
+    takeawayEn:
+      'Bridges SuperMimic into perceptive System 0 control: autonomously selects and composes 16 dynamic obstacle skills from onboard depth without a separate motion generator, transferring zero-shot across simulators and onto physical Unitree G1.',
+    keywords: ['SuperMimic 视觉演进', '48 地形探针', '共享运动解码器', '单阶段视觉跑酷', '87×58 深度图 50Hz', '宇树 G1'],
+    historyNote: '2026-12-25 专题精读 · SuperMimic 感知越障与跑酷演进线',
+    historyNoteEn: 'Added 2026-12-25 · Perceptive parkour & obstacle-control extension of SuperMimic',
+    links: {
+      arxiv: 'https://arxiv.org/abs/2612.23596',
+      code: 'https://github.com/SuperVisualMimic/SuperVisualMimic',
+      project: 'https://supervisualmimic.github.io/'
+    },
+    citation:
+      'Liu, You, Yu, Yu, Ji, Zhang, Choi, Shen, Carlone, Fan, Abraham. Super Visual Mimic: Learning Perceptive Humanoid Control in Hours. arXiv:2612.23596, Dec 2026.',
+    bibtex: `@misc{liu2026supervisualmimic,
+  title={Super Visual Mimic: Learning Perceptive Humanoid Control in Hours},
+  author={Yilang Liu and Haoxiang You and Xihang Yu and Eric Yang Yu and Yandong Ji and Songyuan Zhang and Jaeyoun Choi and Zeyu Shen and Luca Carlone and Chuchu Fan and Ian Abraham},
+  year={2026},
+  month=dec,
+  eprint={2612.23596},
+  archivePrefix={arXiv},
+  url={https://arxiv.org/abs/2612.23596}
+}`,
+    demos: [
+      {
+        title: 'MIT 宇树 G1 真机实拍：机载 87×58 深度视觉越箱跑酷',
+        titleEn: 'MIT Unitree G1 Hardware: Onboard 87×58 Depth Dash Vault',
+        metric: '50Hz 纯机载深度图 · 无参考动作 / 零外部定位',
+        metricEn: '50Hz onboard depth · No reference clip or mocap',
+        caption: 'MIT SPARK & REALM Lab 真机部署：宇树 G1 仅凭 50Hz 机载 87×58 深度图、方向指令与关节反馈，自主起跑并手撑跃过 76.2 cm 障碍箱。',
+        captionEn: 'Real Unitree G1 deployment by MIT SPARK & REALM Labs executing a dynamic dash vault over a 76.2 cm obstacle purely from onboard 87×58 depth and proprioception at 50Hz.',
+        kind: 'video',
+        poster: '/media/papers/svm-dash.webp',
+        src: 'https://supervisualmimic.github.io/media/hardware/dash.mp4',
+        sourceUrl: 'https://supervisualmimic.github.io/#hardware',
+        sourceLabel: 'SuperVisualMimic 真机演示',
+        sourceLabelEn: 'SuperVisualMimic Hardware'
+      },
+      {
+        title: '单卡 7 小时通用视觉跑酷：16 项越障技能与 4,096 并行环境',
+        titleEn: '7-Hour Single-GPU Generalist Parkour: 16 Skills & 4,096 Envs',
+        metric: '<2h 反超 41h PHP · 1.34m 爬墙 / 跳沟 / 翻滚起身',
+        metricEn: '<2h beats 41h PHP · 1.34m wall climb / gaps / roll',
+        caption: '单一视觉策略自主衔接连续跳沟、76 cm 越箱、攀爬 1.34 m 高墙与滚翻起身，并在 4,096 并行环境中以单阶段联训收敛。',
+        captionEn: 'One visual policy autonomously chains gap jumps, 76 cm vaults, 1.34 m wall climbs, and recovery rolls trained in 4,096 parallel single-GPU environments.',
+        kind: 'video',
+        poster: '/media/papers/svm-parkour.webp',
+        src: 'https://supervisualmimic.github.io/media/opening-loop-small.mp4',
+        sourceUrl: 'https://supervisualmimic.github.io/#demo',
+        sourceLabel: '在线 MuJoCo 试玩',
+        sourceLabelEn: 'Interactive MuJoCo Demo'
+      }
+    ]
   },
   {
     id: 'skydive',
