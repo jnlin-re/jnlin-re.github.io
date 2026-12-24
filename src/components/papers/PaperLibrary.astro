@@ -1,6 +1,12 @@
 ---
 import { Icon } from '@/components/user'
-import { PAPER_ENTRIES, PAPER_TRACKS, type PaperTrackId } from '@/data/paper-library'
+import {
+  PAPER_ENTRIES,
+  PAPER_TRACKS,
+  buildPaperBibtex,
+  type PaperEntry,
+  type PaperTrackId
+} from '@/data/paper-library'
 
 interface Props {
   lang?: 'zh' | 'en'
@@ -14,27 +20,65 @@ const trackMap = Object.fromEntries(PAPER_TRACKS.map((t) => [t.id, t])) as Recor
   (typeof PAPER_TRACKS)[number]
 >
 
-const totalCount = PAPER_ENTRIES.length
-const spotlightCount = PAPER_ENTRIES.filter((p) => p.sources.includes('spotlight')).length
-const historyCount = PAPER_ENTRIES.filter((p) => p.sources.includes('history')).length
-const benchCount = PAPER_ENTRIES.filter((p) => p.sources.includes('benchmarked')).length
+// Always default to strict reverse-chronological order (newest first)
+const sortedEntries: PaperEntry[] = [...PAPER_ENTRIES].sort((a, b) =>
+  b.sortDate.localeCompare(a.sortDate) || b.id.localeCompare(a.id)
+)
+
+const totalCount = sortedEntries.length
+const spotlightEntries = sortedEntries.filter((p) => p.sources.includes('spotlight'))
+const spotlightCount = spotlightEntries.length
+const historyCount = sortedEntries.filter((p) => p.sources.includes('history')).length
+const benchCount = sortedEntries.filter((p) => p.sources.includes('benchmarked')).length
 
 const stats = [
   { value: totalCount, label: isEn ? 'Curated Papers' : '篇精读文献' },
   { value: PAPER_TRACKS.length, label: isEn ? 'Research Tracks' : '大技术脉络' },
-  { value: spotlightCount, label: isEn ? 'Core Spotlights' : '篇重点收录' },
-  { value: historyCount, label: isEn ? 'Reading History' : '篇历史回溯' },
-  { value: benchCount, label: isEn ? 'Benchmarked / Notes' : '项实测/笔记' }
+  { value: spotlightCount, label: isEn ? 'Current Spotlights' : '篇当前重点' },
+  { value: benchCount, label: isEn ? 'Bench / Notes' : '项实测/笔记' }
 ]
+
+const getPrimaryHref = (p: PaperEntry) =>
+  p.links.arxiv || p.links.project || p.links.code || p.links.video || `#paper-${p.id}`
+
+const getArxivId = (p: PaperEntry) => {
+  const m = (p.links.arxiv || p.citation).match(/(\d{4}\.\d{4,5})/)
+  return m ? `arXiv:${m[1]}` : null
+}
+
+const buildSearchBlob = (p: PaperEntry) =>
+  [
+    p.short,
+    p.shortEn || '',
+    p.titleEn,
+    p.titleZh,
+    p.venue,
+    p.venueEn || '',
+    p.date,
+    p.sortDate,
+    p.oneLiner,
+    p.oneLinerEn,
+    p.problem,
+    p.problemEn,
+    p.takeaway,
+    p.takeawayEn,
+    p.keywords.join(' '),
+    p.mechanisms.join(' '),
+    p.citation,
+    (p.demos || []).map((d) => `${d.title} ${d.titleEn} ${d.metric || ''} ${d.caption}`).join(' ')
+  ]
+    .join(' ')
+    .replace(/<[^>]+>/g, ' ')
+    .toLowerCase()
 ---
 
-<div class='flex w-full flex-col gap-y-10' data-paper-library data-lang={lang}>
+<div class='axi-paper-lib flex w-full flex-col gap-y-10' data-paper-library data-lang={lang}>
   <!-- Hero & KPI Stats -->
   <section class='flex flex-col gap-4' id='tracks'>
     <div class='flex flex-col justify-between gap-4 lg:flex-row lg:items-end'>
       <div class='flex flex-col gap-1.5'>
-        <span class='font-mono text-xs font-semibold uppercase tracking-wider text-primary'>
-          {isEn ? 'Embodied AI Paper Library · Updated 2026.12' : 'EMBODIED AI PAPER LIBRARY · 2026.12 持续更新'}
+        <span class='text-xs font-semibold uppercase tracking-[0.12em] text-primary'>
+          {isEn ? 'Embodied AI Paper Library · Sorted by Date · 2026.12' : 'Embodied AI Paper Library · 按时间倒序 · 2026.12 持续更新'}
         </span>
         <h1 class='text-2xl font-bold tracking-tight text-foreground sm:text-3xl'>
           {
@@ -49,7 +93,7 @@ const stats = [
         {
           stats.map((s, idx) => (
             <div class:list={['flex items-baseline gap-1.5', idx > 0 && 'border-l border-border/80 pl-4']}>
-              <span class='font-mono text-xl font-bold tracking-tight text-foreground'>{s.value}</span>
+              <span class='text-xl font-bold tracking-tight tabular-nums text-foreground'>{s.value}</span>
               <span class='text-xs text-muted-foreground'>{s.label}</span>
             </div>
           ))
@@ -57,11 +101,25 @@ const stats = [
       </div>
     </div>
 
-    <p class='max-w-4xl text-sm leading-relaxed text-muted-foreground'>
+    <p class='max-w-4xl text-[14.5px] leading-relaxed text-muted-foreground'>
       {
-        isEn
-          ? 'A structured reading archive spanning the full embodied AI stack—VLA & unified action streams, dexterous manipulation & touch, S0 whole-body dynamics, Dreamer & JEPA world models, 3D geometric perception, and data/systems benchmarks. Includes spotlight additions (Ora, XL-VLA, FACT, LingBot-Touch, SuperMimic, π₁, π₀.₅, OpenVLA, VGGT, JEPA, Dreamer) alongside papers read across past research sessions.'
-          : '系统沉淀我在具身全栈（三维感知 → VLA 决策 → 灵巧手与触觉 → S0 全身控制 → 世界模型 → 数据策展与芯片基准）精读过的核心论文。完整收录本轮重点关注的 Ora、XL-VLA、FACT、LingBot-Touch、SuperMimic、π₁、π₀.₅、OpenVLA、VGGT、JEPA 与 Dreamer 系列，以及全部历史研究对话与站内笔记中回溯整理的核心文献。点击下方任意脉络卡片可一键筛选。'
+        isEn ? (
+          <>
+            A chronologically ordered embodied AI reading archive spanning 3D geometry, VLA &amp; frontier physical agents (including{' '}
+            <a href='#paper-gpt-ada' data-jump='paper-gpt-ada' class='axi-cite-link'>GPT-Ada</a> and{' '}
+            <a href='#paper-skydive' data-jump='paper-skydive' class='axi-cite-link'>Skydive</a> with interactive demo clips), dexterous hands, S0 whole-body control, Dreamer/JEPA world models, and systems benchmarks. Current spotlights focus on{' '}
+            <a href='#paper-ora' data-jump='paper-ora' class='axi-cite-link'>Ora (ROMA)</a> and{' '}
+            <a href='#paper-supermimic' data-jump='paper-supermimic' class='axi-cite-link'>SuperMimic</a>.
+          </>
+        ) : (
+          <>
+            按发表时间倒序沉淀我在具身全栈（三维感知 → VLA 与前沿操控代理 → 灵巧手与触觉 → S0 全身运控 → 世界模型 → 数据策展与芯片基准）精读过的核心工作。当前重点聚焦{' '}
+            <a href='#paper-ora' data-jump='paper-ora' class='axi-cite-link'>Ora (ROMA)</a> 与{' '}
+            <a href='#paper-supermimic' data-jump='paper-supermimic' class='axi-cite-link'>SuperMimic</a>，并新收录{' '}
+            <a href='#paper-gpt-ada' data-jump='paper-gpt-ada' class='axi-cite-link'>OpenAI GPT-Ada</a> 与{' '}
+            <a href='#paper-skydive' data-jump='paper-skydive' class='axi-cite-link'>Skydive</a> 的真机演示视频与实测效果。支持按时间/点赞排序、悬浮速览论文引用与一键复制 BibTeX。
+          </>
+        )
       }
     </p>
 
@@ -69,7 +127,7 @@ const stats = [
     <div class='grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-3'>
       {
         PAPER_TRACKS.map((track) => {
-          const count = PAPER_ENTRIES.filter((p) => p.track === track.id).length
+          const count = sortedEntries.filter((p) => p.track === track.id).length
           return (
             <button
               type='button'
@@ -81,14 +139,14 @@ const stats = [
               ]}
             >
               <div class='flex w-full items-center justify-between gap-2'>
-                <span class:list={['rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold', track.badgeClass]}>
+                <span class:list={['rounded-md border px-2 py-0.5 text-[11px] font-semibold', track.badgeClass]}>
                   {isEn ? track.shortEn : track.short}
                 </span>
-                <span class='font-mono text-xs text-muted-foreground'>
+                <span class='text-xs tabular-nums text-muted-foreground'>
                   {count} {isEn ? 'papers' : '篇'}
                 </span>
               </div>
-              <h2 class='text-sm font-semibold text-foreground transition-colors group-hover:text-primary sm:text-[15px]'>
+              <h2 class='text-[15px] font-semibold text-foreground transition-colors group-hover:text-primary'>
                 {isEn ? track.nameEn : track.name}
               </h2>
               <p class='text-xs leading-relaxed text-muted-foreground'>
@@ -101,18 +159,18 @@ const stats = [
     </div>
   </section>
 
-  <!-- Search, Filters & Quick Matrix Table -->
+  <!-- Search, Filters, Sort & Quick Matrix Table -->
   <section class='flex flex-col gap-4 scroll-mt-24' id='matrix'>
     <div class='flex flex-wrap items-baseline justify-between gap-2'>
       <h2 class='text-xl font-semibold tracking-tight text-foreground'>
-        {isEn ? 'Search & Quick Reference Matrix' : '检索与横向速查表'}
+        {isEn ? 'Chronological Index & Quick Matrix' : '时间线检索与横向速查表'}
       </h2>
-      <span class='font-mono text-xs text-muted-foreground' data-result-meta>
-        {isEn ? `Showing ${totalCount} / ${totalCount} papers` : `当前显示 ${totalCount} / ${totalCount} 篇`}
+      <span class='text-xs tabular-nums text-muted-foreground' data-result-meta>
+        {isEn ? `Showing ${totalCount} / ${totalCount} papers · Newest first` : `当前显示 ${totalCount} / ${totalCount} 篇 · 按时间最新排序`}
       </span>
     </div>
 
-    <!-- Filter Bar -->
+    <!-- Filter & Sort Bar -->
     <div class='flex flex-col gap-3 rounded-2xl border border-border bg-card p-4 shadow-sm'>
       <div class='flex flex-wrap items-center justify-between gap-3'>
         <div class='relative min-w-[240px] flex-1 max-w-lg'>
@@ -121,8 +179,8 @@ const stats = [
             data-lib-search
             placeholder={
               isEn
-                ? 'Search title, arXiv, mechanism (e.g. BPTT, JEPA, 30Hz, dexterous, MoT)...'
-                : '搜索论文名、arXiv、关键词（如 BPTT / JEPA / 30Hz / 灵巧手 / 清洗 / MoT）…'
+                ? 'Search title, arXiv, mechanism (e.g. GPT-Ada, Skydive, BPTT, JEPA, 30Hz)...'
+                : '搜索论文名、arXiv、关键词（如 GPT-Ada / Skydive / BPTT / JEPA / 30Hz / 灵巧手）…'
             }
             autocomplete='off'
             class='w-full rounded-xl border border-border bg-background px-3.5 py-2 pr-8 text-sm text-foreground outline-none transition-all placeholder:text-muted-foreground/70 focus:border-primary focus:ring-2 focus:ring-primary/20'
@@ -147,9 +205,10 @@ const stats = [
           {
             [
               { id: 'all', label: isEn ? 'All' : '全部来源' },
-              { id: 'spotlight', label: isEn ? 'Spotlight (11)' : `重点新增 (${spotlightCount})` },
-              { id: 'history', label: isEn ? 'Reading Log' : `历史精读 (${historyCount})` },
-              { id: 'benchmarked', label: isEn ? 'Bench / Notes' : `站内实测/笔记 (${benchCount})` }
+              { id: 'spotlight', label: isEn ? `Spotlights (${spotlightCount})` : `当前重点 (${spotlightCount})` },
+              { id: 'history', label: isEn ? `Reading Log (${historyCount})` : `历史精读 (${historyCount})` },
+              { id: 'benchmarked', label: isEn ? `Bench / Notes (${benchCount})` : `站内实测/笔记 (${benchCount})` },
+              { id: 'liked', label: isEn ? 'Liked (0)' : '已点赞 (0)' }
             ].map((s, idx) => (
               <button
                 type='button'
@@ -181,7 +240,7 @@ const stats = [
           </button>
           {
             PAPER_TRACKS.map((t) => {
-              const c = PAPER_ENTRIES.filter((p) => p.track === t.id).length
+              const c = sortedEntries.filter((p) => p.track === t.id).length
               return (
                 <button
                   type='button'
@@ -196,93 +255,158 @@ const stats = [
           }
         </div>
 
-        <button
-          type='button'
-          data-lib-reset
-          class='rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground'
-        >
-          {isEn ? 'Reset Filters' : '重置筛选'}
-        </button>
+        <div class='flex flex-wrap items-center gap-2'>
+          <div
+            class='inline-flex items-center gap-1 rounded-xl border border-border bg-muted/40 p-1'
+            role='group'
+            aria-label={isEn ? 'Sort order' : '排序方式'}
+            data-sort-tabs
+          >
+            {
+              [
+                { id: 'newest', label: isEn ? 'Newest ↓' : '时间最新 ↓' },
+                { id: 'oldest', label: isEn ? 'Oldest ↑' : '时间最早 ↑' },
+                { id: 'spotlight', label: isEn ? 'Spotlights' : '重点优先' },
+                { id: 'likes', label: isEn ? 'Most Liked' : '点赞最多' }
+              ].map((opt, idx) => (
+                <button
+                  type='button'
+                  data-sort-btn={opt.id}
+                  aria-pressed={idx === 0 ? 'true' : 'false'}
+                  class='rounded-lg px-2 py-1 text-xs font-medium text-muted-foreground transition-colors hover:bg-background/70 hover:text-foreground aria-pressed:bg-foreground aria-pressed:text-background'
+                >
+                  {opt.label}
+                </button>
+              ))
+            }
+          </div>
+
+          <button
+            type='button'
+            data-lib-reset
+            class='rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground'
+          >
+            {isEn ? 'Reset' : '重置'}
+          </button>
+        </div>
       </div>
     </div>
 
-    <!-- Comparison Table -->
-    <div class='overflow-x-auto rounded-2xl border border-border bg-card shadow-sm'>
-      <table class='w-full border-collapse text-left text-xs sm:text-[13px]'>
+    <!-- Comparison Table (Axi editorial link & hover-preview style) -->
+    <div class='max-lg:overflow-x-auto lg:overflow-visible rounded-2xl border border-border bg-card shadow-sm'>
+      <table class='w-full border-collapse text-left text-[13px] sm:text-[13.5px]'>
         <thead>
-          <tr class='border-b border-border bg-muted/45 text-muted-foreground'>
-            <th class='whitespace-nowrap px-4 py-3 font-semibold'>{isEn ? 'Paper · Date' : '论文简称 · 时间'}</th>
-            <th class='whitespace-nowrap px-4 py-3 font-semibold'>{isEn ? 'Track / Tags' : '技术脉络 / 来源'}</th>
-            <th class='px-4 py-3 font-semibold'>{isEn ? 'Core Takeaway' : '一句话核心 Idea 与定位'}</th>
-            <th class='whitespace-nowrap px-4 py-3 font-semibold'>{isEn ? 'Links' : '快捷直达'}</th>
+          <tr class='border-b border-border bg-muted/40 text-muted-foreground'>
+            <th class='whitespace-nowrap px-4 py-3 font-semibold'>{isEn ? 'Paper · Date' : '论文引用 · 时间'}</th>
+            <th class='whitespace-nowrap px-4 py-3 font-semibold'>{isEn ? 'Track / Tags' : '脉络 / 标记'}</th>
+            <th class='px-4 py-3 font-semibold'>{isEn ? 'Core Contribution' : '一句话核心贡献与定位'}</th>
+            <th class='whitespace-nowrap px-4 py-3 font-semibold'>{isEn ? 'Like · Links' : '点赞 · 直达'}</th>
           </tr>
         </thead>
-        <tbody class='divide-y divide-border/70'>
+        <tbody class='divide-y divide-border/70' data-table-body>
           {
-            PAPER_ENTRIES.map((p) => {
+            sortedEntries.map((p) => {
               const tr = trackMap[p.track]
               const noteHref = isEn ? p.links.noteEn || p.links.noteZh : p.links.noteZh
-              const searchBlob = [
-                p.short,
-                p.shortEn || '',
-                p.titleEn,
-                p.titleZh,
-                p.venue,
-                p.venueEn || '',
-                p.date,
-                p.oneLiner,
-                p.oneLinerEn,
-                p.problem,
-                p.problemEn,
-                p.takeaway,
-                p.takeawayEn,
-                p.keywords.join(' '),
-                p.mechanisms.join(' '),
-                p.citation
-              ]
-                .join(' ')
-                .replace(/<[^>]+>/g, ' ')
-                .toLowerCase()
+              const primaryHref = getPrimaryHref(p)
+              const isExternalPrimary = primaryHref.startsWith('http')
+              const arxivId = getArxivId(p)
+              const previewThumb = p.demos?.[0]?.poster
+              const searchBlob = buildSearchBlob(p)
 
               return (
                 <tr
                   data-lib-row
+                  data-id={p.id}
+                  data-sort-date={p.sortDate}
+                  data-spotlight={p.sources.includes('spotlight') ? '1' : '0'}
                   data-track={p.track}
                   data-sources={p.sources.join(' ')}
                   data-search={searchBlob}
-                  class='align-top transition-colors hover:bg-muted/35'
+                  class='align-top transition-colors hover:bg-muted/30'
                 >
                   <td class='whitespace-nowrap px-4 py-3'>
-                    <div class='font-semibold text-foreground'>{isEn ? p.shortEn || p.short : p.short}</div>
-                    <div class='mt-0.5 font-mono text-[11px] text-muted-foreground'>{p.date}</div>
+                    <span class='paper-preview-link'>
+                      <a
+                        href={primaryHref}
+                        target={isExternalPrimary ? '_blank' : undefined}
+                        rel={isExternalPrimary ? 'nofollow noopener noreferrer' : undefined}
+                        class='axi-cite-link font-semibold'
+                      >
+                        {isEn ? p.shortEn || p.short : p.short}
+                        {isExternalPrimary && <span class='external-link-arrow' aria-hidden='true'> ↗︎</span>}
+                      </a>
+                      <span class='paper-preview-link__preview' aria-hidden='true'>
+                        {previewThumb && (
+                          <img
+                            src={previewThumb}
+                            alt=''
+                            loading='lazy'
+                            decoding='async'
+                            class='mb-2 h-32 w-full rounded-md object-cover'
+                          />
+                        )}
+                        <span class='block text-[13px] font-semibold leading-snug text-foreground whitespace-normal'>
+                          {p.titleEn}
+                        </span>
+                        <span class='mt-1 block text-[11.5px] text-primary whitespace-normal'>
+                          {isEn ? p.venueEn || p.venue : p.venue} · {p.date}
+                        </span>
+                        <span class='mt-1.5 block text-xs leading-relaxed text-muted-foreground whitespace-normal'>
+                          {isEn ? p.oneLinerEn : p.oneLiner}
+                        </span>
+                      </span>
+                    </span>
+                    <div class='mt-1 text-[11.5px] tabular-nums text-muted-foreground'>{p.date}</div>
                   </td>
                   <td class='px-4 py-3'>
                     <div class='flex flex-wrap gap-1'>
-                      <span class:list={['rounded border px-1.5 py-0.5 font-mono text-[10.5px] font-semibold', tr.badgeClass]}>
+                      <span class:list={['rounded border px-1.5 py-0.5 text-[11px] font-medium', tr.badgeClass]}>
                         {isEn ? tr.shortEn : tr.short}
                       </span>
                       {p.sources.includes('spotlight') && (
-                        <span class='rounded bg-primary px-1.5 py-0.5 font-mono text-[10px] font-semibold text-primary-foreground'>
+                        <span class='rounded bg-primary px-1.5 py-0.5 text-[10.5px] font-semibold text-primary-foreground'>
                           {isEn ? 'Spotlight' : '重点'}
                         </span>
                       )}
+                      {p.demos && p.demos.length > 0 && (
+                        <span class='rounded border border-rose-500/35 bg-rose-500/10 px-1.5 py-0.5 text-[10.5px] font-medium text-rose-700 dark:text-rose-300'>
+                          {isEn ? 'Demo' : '含演示'}
+                        </span>
+                      )}
                       {p.sources.includes('benchmarked') && (
-                        <span class='rounded border border-emerald-500/35 bg-emerald-500/12 px-1.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-700 dark:text-emerald-300'>
-                          {isEn ? 'Live' : '站内'}
+                        <span class='rounded border border-emerald-500/35 bg-emerald-500/10 px-1.5 py-0.5 text-[10.5px] font-medium text-emerald-700 dark:text-emerald-300'>
+                          {isEn ? 'Note' : '站内'}
                         </span>
                       )}
                     </div>
                   </td>
                   <td class='px-4 py-3'>
                     <div class='leading-relaxed text-foreground/90'>{isEn ? p.oneLinerEn : p.oneLiner}</div>
-                    <div class='mt-0.5 font-mono text-[11px] text-muted-foreground'>{isEn ? p.venueEn || p.venue : p.venue}</div>
+                    <div class='mt-1 text-[11.5px] text-muted-foreground'>
+                      {isEn ? p.venueEn || p.venue : p.venue}
+                      {arxivId && !p.venue.includes(arxivId) ? ` · ${arxivId}` : ''}
+                    </div>
                   </td>
                   <td class='whitespace-nowrap px-4 py-3'>
-                    <div class='flex flex-wrap gap-1.5'>
+                    <div class='flex flex-wrap items-center gap-2'>
+                      <button
+                        type='button'
+                        data-like-btn={p.id}
+                        aria-pressed='false'
+                        title={isEn ? 'Like this paper' : '给这篇论文点赞'}
+                        class='paper-like-btn inline-flex items-center gap-1 rounded-full border border-border bg-background px-2 py-0.5 text-[11.5px] font-medium text-muted-foreground transition-all hover:border-rose-400/60 hover:text-rose-600 dark:hover:text-rose-400'
+                      >
+                        <svg class='like-heart size-3.5' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>
+                          <path d='M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z' />
+                        </svg>
+                        <span data-like-count={p.id} class='tabular-nums'>0</span>
+                      </button>
+
                       <a
                         href={`#paper-${p.id}`}
                         data-jump={`paper-${p.id}`}
-                        class='rounded-md border border-border bg-muted/60 px-2 py-1 text-[11px] font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary'
+                        class='axi-cite-link text-xs'
                       >
                         {isEn ? 'Notes ↓' : '精读 ↓'}
                       </a>
@@ -290,38 +414,35 @@ const stats = [
                         <a
                           href={p.links.arxiv}
                           target='_blank'
-                          rel='noopener noreferrer'
-                          class='rounded-md border border-border bg-background px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary'
+                          rel='nofollow noopener noreferrer'
+                          class='axi-cite-link text-xs'
                         >
-                          arXiv ↗
+                          arXiv<span class='external-link-arrow' aria-hidden='true'> ↗︎</span>
                         </a>
                       )}
                       {p.links.code && (
                         <a
                           href={p.links.code}
                           target='_blank'
-                          rel='noopener noreferrer'
-                          class='rounded-md border border-border bg-background px-2 py-1 text-[11px] font-medium text-muted-foreground transition-colors hover:border-primary/40 hover:text-primary'
+                          rel='nofollow noopener noreferrer'
+                          class='axi-cite-link text-xs'
                         >
-                          Code ↗
+                          Code<span class='external-link-arrow' aria-hidden='true'> ↗︎</span>
+                        </a>
+                      )}
+                      {p.links.video && (
+                        <a
+                          href={p.links.video}
+                          target='_blank'
+                          rel='nofollow noopener noreferrer'
+                          class='axi-cite-link text-xs'
+                        >
+                          Video<span class='external-link-arrow' aria-hidden='true'> ↗︎</span>
                         </a>
                       )}
                       {noteHref && (
-                        <a
-                          href={noteHref}
-                          class='rounded-md border border-primary/35 bg-primary/10 px-2 py-1 text-[11px] font-medium text-primary transition-colors hover:bg-primary/20'
-                        >
+                        <a href={noteHref} class='axi-cite-link text-xs'>
                           {isEn ? 'Post →' : '研读 →'}
-                        </a>
-                      )}
-                      {!noteHref && p.links.bench && (
-                        <a
-                          href={p.links.bench}
-                          target='_blank'
-                          rel='noopener noreferrer'
-                          class='rounded-md border border-primary/35 bg-primary/10 px-2 py-1 text-[11px] font-medium text-primary transition-colors hover:bg-primary/20'
-                        >
-                          {isEn ? 'Bench ↗' : '实测 ↗'}
                         </a>
                       )}
                     </div>
@@ -338,222 +459,386 @@ const stats = [
     </div>
   </section>
 
-  <!-- Detailed 3-Column Reading Cards -->
+  <!-- Detailed Reading Cards -->
   <section class='flex flex-col gap-4 scroll-mt-24' id='cards'>
     <div class='flex flex-wrap items-baseline justify-between gap-2'>
       <h2 class='text-xl font-semibold tracking-tight text-foreground'>
-        {isEn ? 'Detailed Reading Notes' : '逐篇深度精读卡片'}
+        {isEn ? 'Detailed Reading Notes & Demos' : '逐篇深度精读卡片与演示'}
       </h2>
       <p class='text-xs text-muted-foreground'>
         {
           isEn
-            ? 'Problem → Architecture & Mechanisms → Takeaways & Links · One-click citation copy'
-            : '按「核心痛点 → 架构机制 → 关键结论与关联」三栏拆解 · 支持一键复制引用'
+            ? 'Problem → Architecture & Mechanisms → Takeaways · Demos · Axi-style Citations & BibTeX'
+            : '按「核心痛点 → 架构机制 → 关键结论」拆解 · 附真机演示、点赞与规范 BibTeX 引用'
         }
       </p>
     </div>
 
-    <div class='flex flex-col gap-4' data-cards-wrap>
+    <div class='flex flex-col gap-5' data-cards-wrap>
       {
-        PAPER_ENTRIES.map((p) => {
+        sortedEntries.map((p) => {
           const tr = trackMap[p.track]
           const noteHref = isEn ? p.links.noteEn || p.links.noteZh : p.links.noteZh
-          const searchBlob = [
-            p.short,
-            p.shortEn || '',
-            p.titleEn,
-            p.titleZh,
-            p.venue,
-            p.venueEn || '',
-            p.date,
-            p.oneLiner,
-            p.oneLinerEn,
-            p.problem,
-            p.problemEn,
-            p.takeaway,
-            p.takeawayEn,
-            p.keywords.join(' '),
-            p.mechanisms.join(' '),
-            p.citation
-          ]
-            .join(' ')
-            .replace(/<[^>]+>/g, ' ')
-            .toLowerCase()
+          const primaryHref = getPrimaryHref(p)
+          const isExternalPrimary = primaryHref.startsWith('http')
+          const bibtex = buildPaperBibtex(p)
+          const searchBlob = buildSearchBlob(p)
 
           return (
             <article
               id={`paper-${p.id}`}
               data-lib-card
+              data-id={p.id}
+              data-sort-date={p.sortDate}
+              data-spotlight={p.sources.includes('spotlight') ? '1' : '0'}
               data-track={p.track}
               data-sources={p.sources.join(' ')}
               data-search={searchBlob}
               class:list={[
-                'scroll-mt-24 flex flex-col gap-3.5 rounded-2xl border bg-card p-5 shadow-sm transition-all duration-200 hover:shadow-md sm:p-6',
-                p.sources.includes('spotlight') ? 'border-primary/35' : 'border-border'
+                'scroll-mt-24 flex flex-col gap-4 rounded-2xl border bg-card p-5 shadow-sm transition-all duration-200 hover:shadow-md sm:p-6',
+                p.sources.includes('spotlight') ? 'border-primary/45 ring-1 ring-primary/15' : 'border-border'
               ]}
             >
               <!-- Card Header -->
               <div class='flex flex-col justify-between gap-3 lg:flex-row lg:items-start'>
                 <div class='min-w-0 flex-1'>
                   <div class='mb-2 flex flex-wrap items-center gap-1.5'>
-                    <span class:list={['rounded-md border px-2 py-0.5 font-mono text-[11px] font-semibold', tr.badgeClass]}>
+                    <span class:list={['rounded-md border px-2 py-0.5 text-[11.5px] font-medium', tr.badgeClass]}>
                       {isEn ? tr.nameEn : tr.name}
                     </span>
-                    <span class='rounded-md border border-border bg-muted/50 px-2 py-0.5 font-mono text-[11px] text-muted-foreground'>
+                    <span class='rounded-md border border-border bg-muted/45 px-2 py-0.5 text-[11.5px] tabular-nums text-muted-foreground'>
                       {isEn ? p.venueEn || p.venue : p.venue} · {p.date}
                     </span>
                     {p.sources.includes('spotlight') && (
-                      <span class='rounded-md bg-primary px-2 py-0.5 font-mono text-[10.5px] font-semibold text-primary-foreground'>
-                        {isEn ? 'Spotlight' : '重点收录'}
+                      <span class='rounded-md bg-primary px-2 py-0.5 text-[11px] font-semibold text-primary-foreground'>
+                        {isEn ? '★ Current Spotlight' : '★ 当前重点'}
                       </span>
                     )}
-                    {p.sources.includes('history') && (
-                      <span class='rounded-md border border-border bg-muted/40 px-2 py-0.5 font-mono text-[10.5px] text-muted-foreground'>
-                        {isEn ? 'Reading Log' : '历史精读'}
+                    {p.demos && p.demos.length > 0 && (
+                      <span class='rounded-md border border-rose-500/35 bg-rose-500/10 px-2 py-0.5 text-[11px] font-medium text-rose-700 dark:text-rose-300'>
+                        {isEn ? `${p.demos.length} Demos Included` : `内嵌 ${p.demos.length} 组实测演示`}
                       </span>
                     )}
                     {p.sources.includes('benchmarked') && (
-                      <span class='rounded-md border border-emerald-500/35 bg-emerald-500/12 px-2 py-0.5 font-mono text-[10.5px] font-semibold text-emerald-700 dark:text-emerald-300'>
+                      <span class='rounded-md border border-emerald-500/35 bg-emerald-500/10 px-2 py-0.5 text-[11px] font-medium text-emerald-700 dark:text-emerald-300'>
                         {isEn ? 'Bench / Note' : '站内实测/笔记'}
                       </span>
                     )}
                   </div>
 
-                  <h3 class='text-base font-bold leading-snug tracking-tight text-foreground sm:text-lg'>
-                    {p.titleEn}
+                  <h3 class='text-[17px] font-bold leading-snug tracking-tight text-foreground sm:text-[18.5px]'>
+                    {isExternalPrimary ? (
+                      <a
+                        href={primaryHref}
+                        target='_blank'
+                        rel='nofollow noopener noreferrer'
+                        class='axi-cite-link font-bold'
+                      >
+                        {p.titleEn}
+                        <span class='external-link-arrow' aria-hidden='true'> ↗︎</span>
+                      </a>
+                    ) : (
+                      p.titleEn
+                    )}
                   </h3>
-                  <p class='mt-1 text-sm font-medium text-primary'>
+                  <p class='mt-1.5 text-[14px] font-medium text-primary'>
                     {isEn ? p.oneLinerEn : p.titleZh}
                   </p>
                 </div>
 
-                <!-- Action Buttons -->
+                <!-- Like + Action Controls -->
                 <div class='flex flex-wrap items-center gap-2 shrink-0'>
+                  <button
+                    type='button'
+                    data-like-btn={p.id}
+                    aria-pressed='false'
+                    title={isEn ? 'Like this paper' : '给这篇论文点赞'}
+                    class='paper-like-btn inline-flex items-center gap-1.5 rounded-full border border-border bg-background px-3 py-1.5 text-xs font-medium text-muted-foreground transition-all hover:border-rose-400/60 hover:text-rose-600 dark:hover:text-rose-400'
+                  >
+                    <svg class='like-heart size-3.5' viewBox='0 0 24 24' fill='none' stroke='currentColor' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' aria-hidden='true'>
+                      <path d='M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z' />
+                    </svg>
+                    <span>{isEn ? 'Like' : '赞'}</span>
+                    <span data-like-count={p.id} class='tabular-nums font-semibold'>0</span>
+                  </button>
+
                   {p.links.arxiv && (
                     <a
                       href={p.links.arxiv}
                       target='_blank'
-                      rel='noopener noreferrer'
-                      class='inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90'
+                      rel='nofollow noopener noreferrer'
+                      class='inline-flex items-center gap-1 rounded-lg bg-foreground px-3 py-1.5 text-xs font-medium text-background transition-opacity hover:opacity-85'
                     >
-                      arXiv ↗
+                      arXiv ↗︎
                     </a>
                   )}
-                  {!p.links.arxiv && p.links.code && (
-                    <a
-                      href={p.links.code}
-                      target='_blank'
-                      rel='noopener noreferrer'
-                      class='inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90'
-                    >
-                      GitHub ↗
-                    </a>
-                  )}
-                  {!p.links.arxiv && !p.links.code && p.links.project && (
+                  {!p.links.arxiv && p.links.project && (
                     <a
                       href={p.links.project}
                       target='_blank'
-                      rel='noopener noreferrer'
-                      class='inline-flex items-center gap-1 rounded-lg bg-primary px-3 py-1.5 text-xs font-semibold text-primary-foreground shadow-sm transition-opacity hover:opacity-90'
+                      rel='nofollow noopener noreferrer'
+                      class='inline-flex items-center gap-1 rounded-lg bg-foreground px-3 py-1.5 text-xs font-medium text-background transition-opacity hover:opacity-85'
                     >
-                      {isEn ? 'Official Page ↗' : '官方主页 ↗'}
+                      {isEn ? 'Official Page ↗︎' : '官方主页 ↗︎'}
                     </a>
                   )}
-                  {p.links.arxiv && p.links.code && (
+                  {!p.links.arxiv && !p.links.project && p.links.code && (
                     <a
                       href={p.links.code}
                       target='_blank'
-                      rel='noopener noreferrer'
-                      class='inline-flex items-center gap-1 rounded-lg border border-border bg-muted/50 px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary'
+                      rel='nofollow noopener noreferrer'
+                      class='inline-flex items-center gap-1 rounded-lg bg-foreground px-3 py-1.5 text-xs font-medium text-background transition-opacity hover:opacity-85'
+                    >
+                      GitHub ↗︎
+                    </a>
+                  )}
+                  {p.links.code && (p.links.arxiv || p.links.project) && (
+                    <a
+                      href={p.links.code}
+                      target='_blank'
+                      rel='nofollow noopener noreferrer'
+                      class='inline-flex items-center gap-1 rounded-lg border border-border bg-muted/45 px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-foreground hover:text-background'
                     >
                       <Icon name='github' class='size-3.5' />
-                      GitHub ↗
+                      GitHub ↗︎
                     </a>
                   )}
-                  {p.links.project && (p.links.arxiv || p.links.code) && (
+                  {p.links.video && (
+                    <a
+                      href={p.links.video}
+                      target='_blank'
+                      rel='nofollow noopener noreferrer'
+                      class='inline-flex items-center gap-1 rounded-lg border border-border bg-muted/45 px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-foreground hover:text-background'
+                    >
+                      {isEn ? 'Video ↗︎' : '演示视频 ↗︎'}
+                    </a>
+                  )}
+                  {p.links.project && p.links.arxiv && (
                     <a
                       href={p.links.project}
                       target='_blank'
-                      rel='noopener noreferrer'
-                      class='inline-flex items-center gap-1 rounded-lg border border-border bg-muted/50 px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:border-primary/40 hover:text-primary'
+                      rel='nofollow noopener noreferrer'
+                      class='inline-flex items-center gap-1 rounded-lg border border-border bg-muted/45 px-2.5 py-1.5 text-xs font-medium text-foreground transition-colors hover:bg-foreground hover:text-background'
                     >
-                      {isEn ? 'Project ↗' : '项目/关联 ↗'}
+                      {isEn ? 'Project ↗︎' : '项目主页 ↗︎'}
                     </a>
                   )}
                   {noteHref && (
                     <a
                       href={noteHref}
-                      class='inline-flex items-center gap-1 rounded-lg border border-primary/40 bg-primary/10 px-2.5 py-1.5 text-xs font-semibold text-primary transition-colors hover:bg-primary/20'
+                      class='inline-flex items-center gap-1 rounded-lg border border-primary/40 bg-primary/10 px-2.5 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary hover:text-primary-foreground'
                     >
                       <Icon name='document' class='size-3.5' />
-                      {isEn ? 'Read Blog Note →' : '站内深度研读 →'}
+                      {isEn ? 'Blog Note →' : '站内深度研读 →'}
                     </a>
                   )}
                   {p.links.bench && (
                     <a
                       href={p.links.bench}
                       target='_blank'
-                      rel='noopener noreferrer'
-                      class='inline-flex items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-semibold text-emerald-700 transition-colors hover:bg-emerald-500/20 dark:text-emerald-300'
+                      rel='nofollow noopener noreferrer'
+                      class='inline-flex items-center gap-1 rounded-lg border border-emerald-500/35 bg-emerald-500/10 px-2.5 py-1.5 text-xs font-medium text-emerald-700 transition-colors hover:bg-emerald-600 hover:text-white dark:text-emerald-300'
                     >
-                      {isEn ? 'Benchmark ↗' : '查看实测数据 ↗'}
+                      {isEn ? 'Benchmark ↗︎' : '实测数据 ↗︎'}
                     </a>
                   )}
-                  <button
-                    type='button'
-                    data-copy-cite={p.citation}
-                    class='inline-flex items-center gap-1 rounded-lg border border-border bg-background px-2.5 py-1.5 text-xs font-medium text-muted-foreground transition-colors hover:border-foreground/25 hover:text-foreground'
-                  >
-                    {isEn ? 'Copy Cite' : '复制引用'}
-                  </button>
                 </div>
               </div>
 
               <!-- 3-Column Breakdown -->
               <div class='grid grid-cols-1 gap-3 lg:grid-cols-[0.95fr_1.35fr_0.95fr]'>
-                <div class='rounded-xl border border-border/70 bg-muted/30 p-3.5'>
-                  <h4 class='mb-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-primary'>
+                <div class='rounded-xl border border-border/70 bg-muted/25 p-3.5'>
+                  <h4 class='mb-1.5 text-xs font-semibold tracking-wide text-primary'>
                     {isEn ? 'Core Problem' : '核心痛点 · 解决什么问题'}
                   </h4>
-                  <p class='m-0 text-xs leading-relaxed text-muted-foreground sm:text-[13px]'>
+                  <p class='m-0 text-[13px] leading-relaxed text-muted-foreground'>
                     {isEn ? p.problemEn : p.problem}
                   </p>
                 </div>
 
-                <div class='rounded-xl border border-border/70 bg-muted/30 p-3.5'>
-                  <h4 class='mb-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-primary'>
+                <div class='rounded-xl border border-border/70 bg-muted/25 p-3.5'>
+                  <h4 class='mb-1.5 text-xs font-semibold tracking-wide text-primary'>
                     {isEn ? 'Architecture & Key Mechanisms' : '方法架构 · 核心机制拆解'}
                   </h4>
-                  <ul class='m-0 space-y-1.5 pl-4 text-xs leading-relaxed text-muted-foreground sm:text-[13px]'>
+                  <ul class='m-0 space-y-1.5 pl-4 text-[13px] leading-relaxed text-muted-foreground'>
                     {(isEn ? p.mechanismsEn : p.mechanisms).map((m) => (
                       <li set:html={m} />
                     ))}
                   </ul>
                 </div>
 
-                <div class='rounded-xl border border-border/70 bg-muted/30 p-3.5'>
-                  <h4 class='mb-1.5 font-mono text-[11px] font-bold uppercase tracking-wider text-primary'>
+                <div class='rounded-xl border border-border/70 bg-muted/25 p-3.5'>
+                  <h4 class='mb-1.5 text-xs font-semibold tracking-wide text-primary'>
                     {isEn ? 'Takeaways, Limits & Links' : '关键结论 · 局限与关联'}
                   </h4>
                   <p
-                    class='m-0 text-xs leading-relaxed text-muted-foreground sm:text-[13px]'
+                    class='m-0 text-[13px] leading-relaxed text-muted-foreground'
                     set:html={isEn ? p.takeawayEn : p.takeaway}
                   />
                 </div>
               </div>
 
-              <!-- Footer Keywords & Reading Log Trace -->
-              <div class='flex flex-wrap items-center justify-between gap-2 border-t border-border/60 pt-2.5 text-[11px]'>
-                <div class='flex flex-wrap gap-1.5'>
-                  {p.keywords.map((kw) => (
-                    <span class='rounded-full border border-border bg-muted/45 px-2 py-0.5 font-mono text-muted-foreground'>
-                      {kw}
+              <!-- Embedded Playable Demo Showcase (GPT-Ada, Skydive, etc.) -->
+              {p.demos && p.demos.length > 0 && (
+                <div class='flex flex-col gap-3 rounded-xl border border-border/80 bg-muted/20 p-4'>
+                  <div class='flex flex-wrap items-center justify-between gap-2'>
+                    <h4 class='text-[13px] font-semibold text-foreground'>
+                      {isEn ? 'Demo Videos & Real-World Effects' : '实测演示视频与代表效果'}
+                    </h4>
+                    <span class='text-[11.5px] text-muted-foreground'>
+                      {isEn ? 'Click any card to play inline · Zero eager bandwidth' : '点击卡片即可原位播放演示 · 默认仅加载轻量封面'}
                     </span>
-                  ))}
+                  </div>
+
+                  <div class='grid grid-cols-1 gap-3 md:grid-cols-2'>
+                    {p.demos.map((demo) => (
+                      <figure class='flex flex-col overflow-hidden rounded-xl border border-border/80 bg-card shadow-sm'>
+                        <div
+                          class='demo-stage relative aspect-video w-full overflow-hidden bg-muted'
+                          data-demo-stage
+                          data-demo-kind={demo.kind}
+                          data-demo-src={demo.src}
+                          data-demo-poster={demo.poster || ''}
+                        >
+                          {demo.kind === 'video' ? (
+                            <>
+                              <video
+                                class='h-full w-full object-cover'
+                                controls
+                                playsinline
+                                muted
+                                loop
+                                preload={demo.poster ? 'none' : 'metadata'}
+                                poster={demo.poster}
+                              >
+                                <source src={demo.src} type='video/mp4' />
+                              </video>
+                            </>
+                          ) : (
+                            <>
+                              <img
+                                src={demo.poster || demo.src}
+                                alt={isEn ? demo.titleEn : demo.title}
+                                loading='lazy'
+                                decoding='async'
+                                class='demo-media-img h-full w-full object-cover transition-transform duration-300'
+                              />
+                              <button
+                                type='button'
+                                data-demo-play
+                                class='demo-play-overlay absolute inset-0 flex flex-col items-center justify-center gap-2 bg-black/35 text-white backdrop-blur-[1px] transition-colors hover:bg-black/45'
+                              >
+                                <span class='flex size-11 items-center justify-center rounded-full bg-background/90 text-foreground shadow-lg transition-transform hover:scale-105'>
+                                  <svg class='ml-0.5 size-5' viewBox='0 0 24 24' fill='currentColor' aria-hidden='true'>
+                                    <path d='M8 5.14v14l11-7-11-7z' />
+                                  </svg>
+                                </span>
+                                <span class='rounded-full bg-black/65 px-2.5 py-0.5 text-[11px] font-medium'>
+                                  {demo.kind === 'youtube'
+                                    ? isEn
+                                      ? 'Load Official YouTube Video'
+                                      : '点击加载官方 YouTube 视频'
+                                    : isEn
+                                      ? 'Play Real-Robot Clip (GIF)'
+                                      : '点击播放实拍演示动图'}
+                                </span>
+                              </button>
+                            </>
+                          )}
+                          {(isEn ? demo.metricEn || demo.metric : demo.metric) && (
+                            <span class='pointer-events-none absolute left-2.5 top-2.5 z-10 rounded-md bg-black/72 px-2 py-0.5 text-[11px] font-medium text-white backdrop-blur-sm'>
+                              {isEn ? demo.metricEn || demo.metric : demo.metric}
+                            </span>
+                          )}
+                        </div>
+                        <figcaption class='flex flex-1 flex-col justify-between gap-2 p-3'>
+                          <div>
+                            <div class='text-[13px] font-semibold text-foreground'>
+                              {isEn ? demo.titleEn : demo.title}
+                            </div>
+                            <p class='mt-1 text-xs leading-relaxed text-muted-foreground'>
+                              {isEn ? demo.captionEn : demo.caption}
+                            </p>
+                          </div>
+                          <div class='flex items-center justify-between gap-2 pt-1 text-[11.5px]'>
+                            {demo.sourceUrl ? (
+                              <a
+                                href={demo.sourceUrl}
+                                target='_blank'
+                                rel='nofollow noopener noreferrer'
+                                class='axi-cite-link'
+                              >
+                                {isEn ? demo.sourceLabelEn || demo.sourceLabel || 'Source' : demo.sourceLabel || '查看原演示'}
+                                <span class='external-link-arrow' aria-hidden='true'> ↗︎</span>
+                              </a>
+                            ) : (
+                              <span />
+                            )}
+                            {demo.kind === 'gif' && (
+                              <button
+                                type='button'
+                                data-demo-toggle-gif
+                                hidden
+                                class='text-xs text-muted-foreground underline decoration-muted-foreground/40 underline-offset-2 hover:text-foreground'
+                              >
+                                {isEn ? 'Pause' : '切回封面'}
+                              </button>
+                            )}
+                          </div>
+                        </figcaption>
+                      </figure>
+                    ))}
+                  </div>
                 </div>
-                <span class='font-mono text-muted-foreground'>
-                  {isEn ? p.historyNoteEn : p.historyNote}
-                </span>
+              )}
+
+              <!-- Axi-Style Academic Citation & BibTeX Block -->
+              <div class='axi-citation-box relative overflow-hidden rounded-xl border border-border/80 bg-muted/20 px-4 py-3'>
+                <div class='flex flex-col gap-2 sm:flex-row sm:items-start sm:justify-between'>
+                  <div class='min-w-0 flex-1'>
+                    <div class='mb-1 flex items-center gap-2 text-[11px] font-semibold uppercase tracking-wider text-muted-foreground'>
+                      <span>{isEn ? 'Citation' : '参考引用'}</span>
+                      <span class='text-border'>·</span>
+                      <span class='normal-case font-normal'>{isEn ? p.historyNoteEn : p.historyNote}</span>
+                    </div>
+                    <p class='m-0 text-[12.5px] leading-relaxed text-foreground/85'>
+                      {p.citation}
+                    </p>
+                  </div>
+
+                  <div class='flex shrink-0 items-center gap-1.5 pt-0.5'>
+                    <button
+                      type='button'
+                      data-copy-text={p.citation}
+                      class='rounded-md border border-border bg-background px-2.5 py-1 text-[11.5px] font-medium text-muted-foreground transition-colors hover:bg-foreground hover:text-background'
+                    >
+                      {isEn ? 'Copy Cite' : '复制引用'}
+                    </button>
+                    <button
+                      type='button'
+                      data-copy-text={bibtex}
+                      class='rounded-md border border-border bg-background px-2.5 py-1 text-[11.5px] font-medium text-muted-foreground transition-colors hover:bg-foreground hover:text-background'
+                    >
+                      BibTeX
+                    </button>
+                  </div>
+                </div>
+
+                <details class='mt-2'>
+                  <summary class='cursor-pointer select-none text-[11.5px] text-muted-foreground transition-colors hover:text-foreground'>
+                    {isEn ? 'Show BibTeX entry' : '展开 BibTeX 条目'}
+                  </summary>
+                  <pre class='mt-2 overflow-x-auto rounded-lg border border-border/70 bg-background/80 p-2.5 font-mono text-[11.5px] leading-relaxed text-muted-foreground'><code>{bibtex}</code></pre>
+                </details>
+              </div>
+
+              <!-- Footer Keywords -->
+              <div class='flex flex-wrap items-center gap-1.5 border-t border-border/50 pt-2.5 text-[11.5px]'>
+                {p.keywords.map((kw) => (
+                  <span class='rounded-full border border-border/80 bg-muted/40 px-2.5 py-0.5 text-muted-foreground'>
+                    {kw}
+                  </span>
+                ))}
               </div>
             </article>
           )
@@ -561,33 +846,163 @@ const stats = [
       }
 
       <div data-empty-cards hidden class='rounded-2xl border border-border bg-card p-10 text-center text-sm text-muted-foreground'>
-        {isEn ? `No papers match your filters. Click "Reset Filters" to view all ${totalCount} entries.` : `未检索到符合条件的论文，点击上方「重置筛选」查看全部 ${totalCount} 篇文献。`}
+        {isEn ? `No papers match your filters. Click "Reset" to view all ${totalCount} entries.` : `未检索到符合条件的论文，点击上方「重置」查看全部 ${totalCount} 篇文献。`}
       </div>
     </div>
   </section>
 </div>
 
 <script>
+  const LIKES_STORAGE_KEY = 'norin_paper_likes_v1'
+  const COUNTS_CACHE_KEY = 'norin_paper_like_counts_v1'
+  const ABACUS_NS = 'norin-paper-likes'
+
+  interface LikesState {
+    liked: Record<string, boolean>
+    localDelta: Record<string, number>
+  }
+
+  function loadLikesState(): LikesState {
+    try {
+      const raw = localStorage.getItem(LIKES_STORAGE_KEY)
+      if (raw) {
+        const parsed = JSON.parse(raw)
+        return {
+          liked: parsed.liked && typeof parsed.liked === 'object' ? parsed.liked : {},
+          localDelta: parsed.localDelta && typeof parsed.localDelta === 'object' ? parsed.localDelta : {}
+        }
+      }
+    } catch {}
+    return { liked: {}, localDelta: {} }
+  }
+
+  function saveLikesState(state: LikesState) {
+    try {
+      localStorage.setItem(LIKES_STORAGE_KEY, JSON.stringify(state))
+    } catch {}
+  }
+
+  function loadCachedCounts(): Record<string, number> {
+    try {
+      const raw = localStorage.getItem(COUNTS_CACHE_KEY)
+      if (raw) {
+        const parsed = JSON.parse(raw)
+        if (parsed && typeof parsed === 'object') return parsed
+      }
+    } catch {}
+    return {}
+  }
+
+  function saveCachedCounts(counts: Record<string, number>) {
+    try {
+      localStorage.setItem(COUNTS_CACHE_KEY, JSON.stringify(counts))
+    } catch {}
+  }
+
   document.querySelectorAll<HTMLElement>('[data-paper-library]').forEach((root) => {
     if (root.dataset.bound === 'true') return
     root.dataset.bound = 'true'
 
     const isEn = root.dataset.lang === 'en'
+    const tableBody = root.querySelector<HTMLElement>('[data-table-body]')
+    const cardsWrap = root.querySelector<HTMLElement>('[data-cards-wrap]')
     const rows = [...root.querySelectorAll<HTMLTableRowElement>('[data-lib-row]')]
     const cards = [...root.querySelectorAll<HTMLElement>('[data-lib-card]')]
     const trackCards = [...root.querySelectorAll<HTMLButtonElement>('[data-track-card]')]
     const trackBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-track-btn]')]
     const sourceBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-source-btn]')]
+    const sortBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-sort-btn]')]
     const searchInput = root.querySelector<HTMLInputElement>('[data-lib-search]')
     const searchClear = root.querySelector<HTMLButtonElement>('[data-search-clear]')
     const resetBtn = root.querySelector<HTMLButtonElement>('[data-lib-reset]')
     const resultMeta = root.querySelector<HTMLElement>('[data-result-meta]')
     const emptyTable = root.querySelector<HTMLElement>('[data-empty-table]')
     const emptyCards = root.querySelector<HTMLElement>('[data-empty-cards]')
+    const likedFilterBtn = root.querySelector<HTMLButtonElement>('[data-source-btn="liked"]')
+
+    const state = loadLikesState()
+    const remoteCounts: Record<string, number> = loadCachedCounts()
+    const allIds = cards.map((c) => c.dataset.id || '').filter(Boolean)
+
+    const getLikeCount = (id: string) => {
+      const base = remoteCounts[id] ?? 0
+      const delta = state.localDelta[id] ?? 0
+      const minFloor = state.liked[id] ? 1 : 0
+      return Math.max(minFloor, base + delta)
+    }
+
+    const syncLikeUI = (id?: string) => {
+      const ids = id ? [id] : allIds
+      ids.forEach((pid) => {
+        const isLiked = Boolean(state.liked[pid])
+        const count = getLikeCount(pid)
+        root.querySelectorAll<HTMLButtonElement>(`[data-like-btn="${pid}"]`).forEach((btn) => {
+          btn.setAttribute('aria-pressed', String(isLiked))
+          btn.classList.toggle('is-liked', isLiked)
+        })
+        root.querySelectorAll<HTMLElement>(`[data-like-count="${pid}"]`).forEach((el) => {
+          el.textContent = String(count)
+        })
+      })
+      if (likedFilterBtn) {
+        const likedTotal = allIds.filter((pid) => state.liked[pid]).length
+        likedFilterBtn.textContent = isEn ? `♥ Liked (${likedTotal})` : `♥ 已点赞 (${likedTotal})`
+      }
+    }
 
     let activeTrack = 'all'
     let activeSource = 'all'
+    let activeSort = 'newest'
     let query = ''
+
+    const sortLabelsZh: Record<string, string> = {
+      newest: '按时间最新排序',
+      oldest: '按时间最早排序',
+      spotlight: '重点优先排序',
+      likes: '按点赞数排序'
+    }
+    const sortLabelsEn: Record<string, string> = {
+      newest: 'Newest first',
+      oldest: 'Oldest first',
+      spotlight: 'Spotlights first',
+      likes: 'Most liked'
+    }
+
+    const compareEls = (a: HTMLElement, b: HTMLElement) => {
+      const da = a.dataset.sortDate || ''
+      const db = b.dataset.sortDate || ''
+      const idA = a.dataset.id || ''
+      const idB = b.dataset.id || ''
+
+      if (activeSort === 'oldest') {
+        return da.localeCompare(db) || idA.localeCompare(idB)
+      }
+      if (activeSort === 'spotlight') {
+        const sa = Number(a.dataset.spotlight || '0')
+        const sb = Number(b.dataset.spotlight || '0')
+        if (sb !== sa) return sb - sa
+        return db.localeCompare(da) || idB.localeCompare(idA)
+      }
+      if (activeSort === 'likes') {
+        const la = getLikeCount(idA)
+        const lb = getLikeCount(idB)
+        if (lb !== la) return lb - la
+        return db.localeCompare(da) || idB.localeCompare(idA)
+      }
+      return db.localeCompare(da) || idB.localeCompare(idA)
+    }
+
+    const applyOrder = () => {
+      if (tableBody) {
+        const sortedRows = [...rows].sort(compareEls)
+        sortedRows.forEach((r) => tableBody.appendChild(r))
+      }
+      if (cardsWrap) {
+        const sortedCards = [...cards].sort(compareEls)
+        sortedCards.forEach((c) => cardsWrap.insertBefore(c, emptyCards))
+      }
+      sortBtns.forEach((b) => b.setAttribute('aria-pressed', String(b.dataset.sortBtn === activeSort)))
+    }
 
     const applyFilters = () => {
       const tokens = query ? query.split(/\s+/).filter(Boolean) : []
@@ -595,8 +1010,12 @@ const stats = [
 
       const testEl = (el: HTMLElement) => {
         if (activeTrack !== 'all' && el.dataset.track !== activeTrack) return false
-        const srcs = (el.dataset.sources || '').split(' ')
-        if (activeSource !== 'all' && !srcs.includes(activeSource)) return false
+        if (activeSource === 'liked') {
+          if (!state.liked[el.dataset.id || '']) return false
+        } else if (activeSource !== 'all') {
+          const srcs = (el.dataset.sources || '').split(' ')
+          if (!srcs.includes(activeSource)) return false
+        }
         if (tokens.length > 0) {
           const hay = el.dataset.search || ''
           if (!tokens.every((t) => hay.includes(t))) return false
@@ -628,8 +1047,8 @@ const stats = [
 
       if (resultMeta) {
         resultMeta.textContent = isEn
-          ? `Showing ${shown} / ${cards.length} papers`
-          : `当前显示 ${shown} / ${cards.length} 篇`
+          ? `Showing ${shown} / ${cards.length} papers · ${sortLabelsEn[activeSort]}`
+          : `当前显示 ${shown} / ${cards.length} 篇 · ${sortLabelsZh[activeSort]}`
       }
       if (emptyTable) {
         emptyTable.hidden = shown > 0
@@ -641,7 +1060,36 @@ const stats = [
       }
     }
 
-    // Read optional ?track= or ?source= query param on initial load
+    // Hydrate global like counts gracefully in small batches via Abacus
+    const hydrateCloudCounts = async () => {
+      const batchSize = 6
+      for (let i = 0; i < allIds.length; i += batchSize) {
+        const slice = allIds.slice(i, i + batchSize)
+        await Promise.allSettled(
+          slice.map(async (pid) => {
+            try {
+              const res = await fetch(`https://abacus.jasoncameron.dev/get/${ABACUS_NS}/${encodeURIComponent(pid)}`)
+              if (res.ok) {
+                const data = await res.json()
+                if (typeof data?.value === 'number') {
+                  remoteCounts[pid] = data.value
+                  // Reconcile if already synced before
+                  if (state.liked[pid] && (state.localDelta[pid] ?? 0) > 0 && data.value >= 1) {
+                    state.localDelta[pid] = 0
+                  }
+                  syncLikeUI(pid)
+                }
+              }
+            } catch {}
+          })
+        )
+      }
+      saveCachedCounts(remoteCounts)
+      saveLikesState(state)
+      if (activeSort === 'likes') applyOrder()
+    }
+
+    // Read optional ?track= / ?source= / ?sort= query params
     const params = new URLSearchParams(window.location.search)
     const initTrack = params.get('track')
     if (initTrack && trackBtns.some((b) => b.dataset.trackBtn === initTrack)) {
@@ -650,6 +1098,10 @@ const stats = [
     const initSource = params.get('source')
     if (initSource && sourceBtns.some((b) => b.dataset.sourceBtn === initSource)) {
       activeSource = initSource
+    }
+    const initSort = params.get('sort')
+    if (initSort && sortBtns.some((b) => b.dataset.sortBtn === initSort)) {
+      activeSort = initSort
     }
 
     trackCards.forEach((btn) => {
@@ -675,6 +1127,14 @@ const stats = [
       })
     })
 
+    sortBtns.forEach((btn) => {
+      btn.addEventListener('click', () => {
+        activeSort = btn.dataset.sortBtn || 'newest'
+        applyOrder()
+        applyFilters()
+      })
+    })
+
     searchInput?.addEventListener('input', () => {
       query = searchInput.value.trim().toLowerCase()
       if (searchClear) searchClear.hidden = query.length === 0
@@ -693,17 +1153,103 @@ const stats = [
     resetBtn?.addEventListener('click', () => {
       activeTrack = 'all'
       activeSource = 'all'
+      activeSort = 'newest'
       query = ''
       if (searchInput) searchInput.value = ''
       if (searchClear) searchClear.hidden = true
+      applyOrder()
       applyFilters()
     })
 
     root.addEventListener('click', (ev) => {
       const target = ev.target as HTMLElement | null
-      const copyBtn = target?.closest<HTMLButtonElement>('[data-copy-cite]')
+
+      // 1. Paper Like button
+      const likeBtn = target?.closest<HTMLButtonElement>('[data-like-btn]')
+      if (likeBtn) {
+        const pid = likeBtn.dataset.likeBtn
+        if (!pid) return
+        const wasLiked = Boolean(state.liked[pid])
+        if (!wasLiked) {
+          state.liked[pid] = true
+          state.localDelta[pid] = (state.localDelta[pid] ?? 0) + 1
+          saveLikesState(state)
+          syncLikeUI(pid)
+          likeBtn.classList.remove('like-pop')
+          void likeBtn.offsetWidth
+          likeBtn.classList.add('like-pop')
+          // Sync +1 to cloud counter silently (best-effort)
+          fetch(`https://abacus.jasoncameron.dev/hit/${ABACUS_NS}/${encodeURIComponent(pid)}`)
+            .then((r) => (r.ok ? r.json() : null))
+            .then((data) => {
+              if (typeof data?.value === 'number') {
+                remoteCounts[pid] = data.value
+                state.localDelta[pid] = 0
+                saveCachedCounts(remoteCounts)
+                saveLikesState(state)
+                syncLikeUI(pid)
+              }
+            })
+            .catch(() => {})
+        } else {
+          delete state.liked[pid]
+          state.localDelta[pid] = (state.localDelta[pid] ?? 0) - 1
+          saveLikesState(state)
+          syncLikeUI(pid)
+        }
+        if (activeSource === 'liked') applyFilters()
+        if (activeSort === 'likes') applyOrder()
+        return
+      }
+
+      // 2. Demo inline playback (GIF swap or YouTube lazy embed)
+      const playOverlay = target?.closest<HTMLButtonElement>('[data-demo-play]')
+      if (playOverlay) {
+        const stage = playOverlay.closest<HTMLElement>('[data-demo-stage]')
+        const figure = playOverlay.closest('figure')
+        if (!stage) return
+        const kind = stage.dataset.demoKind
+        const src = stage.dataset.demoSrc || ''
+        if (kind === 'gif') {
+          const img = stage.querySelector<HTMLImageElement>('.demo-media-img')
+          if (img) {
+            img.src = src
+          }
+          playOverlay.hidden = true
+          const toggleBtn = figure?.querySelector<HTMLButtonElement>('[data-demo-toggle-gif]')
+          if (toggleBtn) toggleBtn.hidden = false
+        } else if (kind === 'youtube' && src) {
+          const iframe = document.createElement('iframe')
+          iframe.src = `https://www.youtube-nocookie.com/embed/${encodeURIComponent(src)}?autoplay=1&rel=0`
+          iframe.title = 'Official Demo Video'
+          iframe.allow = 'accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture'
+          iframe.allowFullscreen = true
+          iframe.className = 'h-full w-full border-0'
+          stage.innerHTML = ''
+          stage.appendChild(iframe)
+        }
+        return
+      }
+
+      // 3. Toggle animated GIF back to poster
+      const toggleGifBtn = target?.closest<HTMLButtonElement>('[data-demo-toggle-gif]')
+      if (toggleGifBtn) {
+        const figure = toggleGifBtn.closest('figure')
+        const stage = figure?.querySelector<HTMLElement>('[data-demo-stage]')
+        const img = stage?.querySelector<HTMLImageElement>('.demo-media-img')
+        const overlay = stage?.querySelector<HTMLButtonElement>('[data-demo-play]')
+        if (stage && img && overlay) {
+          img.src = stage.dataset.demoPoster || img.src
+          overlay.hidden = false
+          toggleGifBtn.hidden = true
+        }
+        return
+      }
+
+      // 4. Copy citation / BibTeX
+      const copyBtn = target?.closest<HTMLButtonElement>('[data-copy-text]')
       if (copyBtn) {
-        const text = copyBtn.dataset.copyCite || ''
+        const text = copyBtn.dataset.copyText || ''
         if (navigator.clipboard?.writeText) {
           navigator.clipboard
             .writeText(text)
@@ -719,6 +1265,7 @@ const stats = [
         return
       }
 
+      // 5. Jump highlight
       const jumpLink = target?.closest<HTMLAnchorElement>('[data-jump]')
       if (jumpLink) {
         const id = jumpLink.dataset.jump
@@ -730,12 +1277,157 @@ const stats = [
       }
     })
 
+    syncLikeUI()
+    applyOrder()
     applyFilters()
+    void hydrateCloudCounts()
   })
 </script>
 
 <style>
+  /* Match Axi's Blog (axi404.top/blog/eai-papers) Typography & Citation Aesthetics */
+  .axi-paper-lib {
+    font-family:
+      'Adventor Todo',
+      -apple-system,
+      BlinkMacSystemFont,
+      'Segoe UI',
+      'PingFang SC',
+      'Microsoft YaHei',
+      sans-serif;
+  }
+
   [data-paper-library] [hidden] {
     display: none !important;
+  }
+
+  /* Axi-style inline citation link with inverted hover pill */
+  .axi-cite-link {
+    color: hsl(var(--foreground));
+    text-decoration: underline;
+    text-decoration-color: hsl(var(--muted-foreground) / 0.5);
+    text-underline-offset: 0.14rem;
+    border-radius: 0.25rem;
+    padding: 0.1rem 0.25rem;
+    margin: -0.1rem -0.25rem;
+    transition: all 0.2s ease;
+  }
+
+  .axi-cite-link:hover {
+    text-decoration: none;
+    background-color: hsl(var(--foreground));
+    color: hsl(var(--background));
+  }
+
+  .external-link-arrow {
+    font-size: 0.85em;
+    opacity: 0.72;
+  }
+
+  /* Axi-style floating paper-preview-link popover */
+  .paper-preview-link {
+    position: relative;
+    display: inline-block;
+    max-width: 100%;
+    white-space: nowrap;
+  }
+
+  .paper-preview-link__preview {
+    position: absolute;
+    top: 50%;
+    left: calc(100% + 0.75rem);
+    z-index: 60;
+    box-sizing: border-box;
+    width: min(26rem, 46vw);
+    border-radius: 0.625rem;
+    border: 1px solid hsl(var(--border));
+    background: hsl(var(--popover) / 0.97);
+    padding: 0.75rem 0.85rem;
+    box-shadow:
+      0 18px 45px hsl(var(--foreground) / 0.16),
+      0 4px 16px hsl(var(--foreground) / 0.08);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transform: translateY(-50%) translateX(-0.25rem) scale(0.98);
+    transition:
+      opacity 0.16s ease,
+      transform 0.16s ease,
+      visibility 0.16s ease;
+  }
+
+  .paper-preview-link:hover .paper-preview-link__preview,
+  .paper-preview-link:focus-within .paper-preview-link__preview {
+    opacity: 1;
+    visibility: visible;
+    transform: translateY(-50%) translateX(0) scale(1);
+  }
+
+  @media (max-width: 1023px) {
+    .paper-preview-link__preview {
+      display: none;
+    }
+  }
+
+  /* Axi blockquote-inspired citation strip */
+  .axi-citation-box {
+    border-inline-start: 3px solid hsl(var(--primary) / 0.55);
+  }
+
+  .axi-citation-box::after {
+    content: '”';
+    position: absolute;
+    top: -2.4rem;
+    right: -0.35rem;
+    font-size: 6rem;
+    line-height: 1;
+    font-family: 'Trebuchet MS', 'Lucida Sans Unicode', Arial, sans-serif;
+    transform: rotate(-14deg);
+    opacity: 0.045;
+    pointer-events: none;
+    color: hsl(var(--foreground));
+  }
+
+  /* Like button states & spring animation */
+  .paper-like-btn.is-liked {
+    border-color: hsl(347 77% 50% / 0.45);
+    background-color: hsl(347 77% 50% / 0.1);
+    color: hsl(347 77% 46%);
+  }
+
+  :global(.dark) .paper-like-btn.is-liked {
+    color: hsl(347 90% 72%);
+    background-color: hsl(347 77% 50% / 0.16);
+  }
+
+  .paper-like-btn.is-liked .like-heart {
+    fill: currentColor;
+  }
+
+  @keyframes paperLikePop {
+    0% {
+      transform: scale(1);
+    }
+    35% {
+      transform: scale(1.22);
+    }
+    70% {
+      transform: scale(0.95);
+    }
+    100% {
+      transform: scale(1);
+    }
+  }
+
+  .paper-like-btn.like-pop .like-heart {
+    animation: paperLikePop 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .paper-preview-link__preview,
+    .paper-like-btn.like-pop .like-heart {
+      transition: none;
+      animation: none;
+    }
   }
 </style>

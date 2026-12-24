@@ -142,7 +142,7 @@ const config = {
         sm: 'calc(var(--radius) - 4px)'
       },
       fontFamily: {
-        sans: ['Century Gothic', 'ComicShannsMono', 'Satoshi', ...fontFamily.sans]
+        sans: ['Adventor Todo', '-apple-system', 'BlinkMacSystemFont', 'Segoe UI', 'PingFang SC', 'Microsoft YaHei', ...fontFamily.sans]
       },
       typography: typographyConfig
     }

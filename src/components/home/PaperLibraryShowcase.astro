@@ -37,21 +37,37 @@ const spotlights = PAPER_ENTRIES.filter((p) => p.sources.includes('spotlight'))
       }
     </p>
 
-    <!-- Spotlight Chips -->
+    <!-- Spotlight & Recent Demo Chips -->
     <div class='flex flex-wrap items-center gap-1.5'>
       <span class='mr-0.5 text-xs font-medium text-muted-foreground'>
-        {isEn ? 'Spotlights:' : '重点收录：'}
+        {isEn ? 'Current Spotlights:' : '当前重点：'}
       </span>
       {
         spotlights.map((p) => (
           <a
             href={`${baseHref}#paper-${p.id}`}
-            class='rounded-md border border-border/80 bg-muted/50 px-2 py-0.5 font-mono text-[11px] font-medium text-foreground transition-colors hover:border-primary/45 hover:bg-primary/10 hover:text-primary'
+            class='rounded-md border border-primary/40 bg-primary/10 px-2 py-0.5 text-[11.5px] font-semibold text-primary transition-colors hover:bg-primary hover:text-primary-foreground'
           >
-            {isEn ? p.shortEn || p.short : p.short}
+            ★ {isEn ? p.shortEn || p.short : p.short}
           </a>
         ))
       }
+      <span class='mx-1 text-xs text-border'>|</span>
+      <span class='mr-0.5 text-xs font-medium text-muted-foreground'>
+        {isEn ? 'Latest Demos:' : '新收录演示：'}
+      </span>
+      <a
+        href={`${baseHref}#paper-gpt-ada`}
+        class='rounded-md border border-border/80 bg-muted/50 px-2 py-0.5 text-[11.5px] font-medium text-foreground transition-colors hover:bg-foreground hover:text-background'
+      >
+        GPT-Ada
+      </a>
+      <a
+        href={`${baseHref}#paper-skydive`}
+        class='rounded-md border border-border/80 bg-muted/50 px-2 py-0.5 text-[11.5px] font-medium text-foreground transition-colors hover:bg-foreground hover:text-background'
+      >
+        Skydive
+      </a>
     </div>
 
     <!-- 6-Track Quick Entry Grid -->
