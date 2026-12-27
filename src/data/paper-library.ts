@@ -43,6 +43,7 @@ export interface PaperEntry {
   short: string
   shortEn?: string
   track: PaperTrackId
+  subtrack?: 'ora-like'
   sources: PaperSourceTag[]
   date: string
   sortDate: string
@@ -76,9 +77,8 @@ export const PAPER_TRACKS: PaperTrack[] = [
     shortEn: 'VLA / Action',
     badgeClass: 'border-sky-500/30 bg-sky-500/10 text-sky-700 dark:text-sky-300',
     borderClass: 'border-t-sky-500/70',
-    desc: '从 OpenVLA、π₀.₅/π₁、Amazon Ora 统一自回归流到 OpenAI GPT-Ada 前沿具身基模与 Skydive 全双工视频流控制，覆盖主流动作范式。',
-    descEn:
-      'From OpenVLA, π₀.₅/π₁, and Amazon Ora discrete autoregressive streams to OpenAI GPT-Ada frontier physical AI and Skydive full-duplex video-stream control.'
+    desc: '从 OpenVLA、π₀.₅ 和 Ora 到 GPT-Ada 与 Skydive。可单独筛选由 VLM 直接生成动作的 Ora-like 模型。',
+    descEn: 'From OpenVLA, π₀.₅ and Ora to GPT-Ada and Skydive. Filter for Ora-like models that generate actions directly with a VLM.'
   },
   {
     id: 'dex',
@@ -582,6 +582,7 @@ export const PAPER_ENTRIES: PaperEntry[] = [
     id: 'ora',
     short: 'Ora (ROMA)',
     track: 'vla',
+    subtrack: 'ora-like',
     sources: ['spotlight', 'history'],
     date: '2026-12',
     sortDate: '2026-12-10',
@@ -998,6 +999,7 @@ export const PAPER_ENTRIES: PaperEntry[] = [
     id: 'easg',
     short: 'EASG',
     track: 'vla',
+    subtrack: 'ora-like',
     sources: ['history', 'benchmarked'],
     date: '2026-10',
     sortDate: '2026-10-12',
@@ -1723,6 +1725,7 @@ export const PAPER_ENTRIES: PaperEntry[] = [
     id: 'openvla',
     short: 'OpenVLA & OFT',
     track: 'vla',
+    subtrack: 'ora-like',
     sources: ['history'],
     date: '2024-06 / 2025-02',
     sortDate: '2025-02-19',

@@ -26,6 +26,10 @@ const sortedEntries: PaperEntry[] = [...PAPER_ENTRIES].sort((a, b) =>
 )
 
 const totalCount = sortedEntries.length
+const oraLikeLabel = 'VLM-based VLA · Ora-like'
+const oraLikeCount = sortedEntries.filter((p) => p.subtrack === 'ora-like').length
+const oraLikeScope = (p: PaperEntry) =>
+  p.id === 'openvla' ? (isEn ? ' (original only)' : '（仅原版）') : ''
 const spotlightEntries = sortedEntries.filter((p) => p.sources.includes('spotlight'))
 const spotlightCount = spotlightEntries.length
 const historyCount = sortedEntries.filter((p) => p.sources.includes('history')).length
@@ -52,6 +56,7 @@ const buildSearchBlob = (p: PaperEntry) =>
     p.shortEn || '',
     p.titleEn,
     p.titleZh,
+    p.subtrack === 'ora-like' ? oraLikeLabel : '',
     p.venue,
     p.venueEn || '',
     p.date,
@@ -290,6 +295,25 @@ const buildSearchBlob = (p: PaperEntry) =>
           </button>
         </div>
       </div>
+      <div data-vla-filters class='border-t border-border/60 pt-3'>
+        <div class='flex flex-wrap items-center gap-x-3 gap-y-1.5 text-xs text-muted-foreground'>
+          <span class='font-medium'>{isEn ? 'VLA subcategory' : 'VLA 子类'}</span>
+          <button
+            type='button'
+            data-subtrack-btn='ora-like'
+            aria-pressed='false'
+            aria-describedby='ora-like-description'
+            class='rounded-lg border border-sky-500/30 bg-sky-500/10 px-2.5 py-1.5 font-medium text-sky-800 transition-colors hover:bg-sky-500/20 aria-pressed:border-sky-700 aria-pressed:bg-sky-700 aria-pressed:text-white dark:text-sky-200 dark:aria-pressed:text-white'
+          >
+            {oraLikeLabel} ({oraLikeCount})
+          </button>
+          <span id='ora-like-description'>
+            {isEn
+              ? 'The VLM directly generates action tokens or executable text commands.'
+              : '由视觉语言模型直接生成动作码或可执行的动作文本。'}
+          </span>
+        </div>
+      </div>
     </div>
 
     <!-- Comparison Table (Axi editorial link & hover-preview style) -->
@@ -321,6 +345,7 @@ const buildSearchBlob = (p: PaperEntry) =>
                   data-sort-date={p.sortDate}
                   data-spotlight={p.sources.includes('spotlight') ? '1' : '0'}
                   data-track={p.track}
+                  data-subtrack={p.subtrack}
                   data-sources={p.sources.join(' ')}
                   data-search={searchBlob}
                   class='align-top transition-colors hover:bg-muted/30'
@@ -364,6 +389,11 @@ const buildSearchBlob = (p: PaperEntry) =>
                       <span class:list={['rounded border px-1.5 py-0.5 text-[11px] font-medium', tr.badgeClass]}>
                         {isEn ? tr.shortEn : tr.short}
                       </span>
+                      {p.subtrack === 'ora-like' && (
+                        <span class:list={['rounded border px-1.5 py-0.5 text-[11px] font-medium', tr.badgeClass]}>
+                          Ora-like{oraLikeScope(p)}
+                        </span>
+                      )}
                       {p.sources.includes('spotlight') && (
                         <span class='rounded bg-primary px-1.5 py-0.5 text-[10.5px] font-semibold text-primary-foreground'>
                           {isEn ? 'Spotlight' : '重点'}
@@ -492,6 +522,7 @@ const buildSearchBlob = (p: PaperEntry) =>
               data-sort-date={p.sortDate}
               data-spotlight={p.sources.includes('spotlight') ? '1' : '0'}
               data-track={p.track}
+              data-subtrack={p.subtrack}
               data-sources={p.sources.join(' ')}
               data-search={searchBlob}
               class:list={[
@@ -506,6 +537,11 @@ const buildSearchBlob = (p: PaperEntry) =>
                     <span class:list={['rounded-md border px-2 py-0.5 text-[11.5px] font-medium', tr.badgeClass]}>
                       {isEn ? tr.nameEn : tr.name}
                     </span>
+                    {p.subtrack === 'ora-like' && (
+                      <span class:list={['rounded-md border px-2 py-0.5 text-[11.5px] font-medium', tr.badgeClass]}>
+                        {oraLikeLabel}{oraLikeScope(p)}
+                      </span>
+                    )}
                     <span class='rounded-md border border-border bg-muted/45 px-2 py-0.5 text-[11.5px] tabular-nums text-muted-foreground'>
                       {isEn ? p.venueEn || p.venue : p.venue} · {p.date}
                     </span>
@@ -910,6 +946,8 @@ const buildSearchBlob = (p: PaperEntry) =>
     const cards = [...root.querySelectorAll<HTMLElement>('[data-lib-card]')]
     const trackCards = [...root.querySelectorAll<HTMLButtonElement>('[data-track-card]')]
     const trackBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-track-btn]')]
+    const vlaFilters = root.querySelector<HTMLElement>('[data-vla-filters]')!
+    const oraLikeBtn = root.querySelector<HTMLButtonElement>('[data-subtrack-btn="ora-like"]')!
     const sourceBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-source-btn]')]
     const sortBtns = [...root.querySelectorAll<HTMLButtonElement>('[data-sort-btn]')]
     const searchInput = root.querySelector<HTMLInputElement>('[data-lib-search]')
@@ -951,6 +989,7 @@ const buildSearchBlob = (p: PaperEntry) =>
     }
 
     let activeTrack = 'all'
+    let activeSubtrack = ''
     let activeSource = 'all'
     let activeSort = 'newest'
     let query = ''
@@ -1010,6 +1049,7 @@ const buildSearchBlob = (p: PaperEntry) =>
 
       const testEl = (el: HTMLElement) => {
         if (activeTrack !== 'all' && el.dataset.track !== activeTrack) return false
+        if (activeSubtrack && el.dataset.subtrack !== activeSubtrack) return false
         if (activeSource === 'liked') {
           if (!state.liked[el.dataset.id || '']) return false
         } else if (activeSource !== 'all') {
@@ -1041,6 +1081,8 @@ const buildSearchBlob = (p: PaperEntry) =>
       trackBtns.forEach((b) =>
         b.setAttribute('aria-pressed', String(b.dataset.trackBtn === activeTrack))
       )
+      vlaFilters.hidden = activeTrack !== 'all' && activeTrack !== 'vla'
+      oraLikeBtn.setAttribute('aria-pressed', String(activeSubtrack === 'ora-like'))
       sourceBtns.forEach((b) =>
         b.setAttribute('aria-pressed', String(b.dataset.sourceBtn === activeSource))
       )
@@ -1089,11 +1131,26 @@ const buildSearchBlob = (p: PaperEntry) =>
       if (activeSort === 'likes') applyOrder()
     }
 
-    // Read optional ?track= / ?source= / ?sort= query params
+    // Keep the VLA selection shareable, including after switching back to the full track.
+    const selectTrack = (track: string, subtrack = '') => {
+      activeTrack = track
+      activeSubtrack = subtrack
+      const url = new URL(window.location.href)
+      if (track === 'all') url.searchParams.delete('track')
+      else url.searchParams.set('track', track)
+      if (subtrack) url.searchParams.set('subtrack', subtrack)
+      else url.searchParams.delete('subtrack')
+      history.replaceState(history.state, '', url)
+      applyFilters()
+    }
+
     const params = new URLSearchParams(window.location.search)
     const initTrack = params.get('track')
     if (initTrack && trackBtns.some((b) => b.dataset.trackBtn === initTrack)) {
       activeTrack = initTrack
+    }
+    if (activeTrack === 'vla' && params.get('subtrack') === 'ora-like') {
+      activeSubtrack = 'ora-like'
     }
     const initSource = params.get('source')
     if (initSource && sourceBtns.some((b) => b.dataset.sourceBtn === initSource)) {
@@ -1107,8 +1164,7 @@ const buildSearchBlob = (p: PaperEntry) =>
     trackCards.forEach((btn) => {
       btn.addEventListener('click', () => {
         const id = btn.dataset.trackCard || 'all'
-        activeTrack = activeTrack === id ? 'all' : id
-        applyFilters()
+        selectTrack(activeTrack === id && !activeSubtrack ? 'all' : id)
         ;(window as unknown as { norinRecordJump?: (label?: string, el?: HTMLElement | null) => void }).norinRecordJump?.(
           isEn ? 'Track Cards' : '顶部脉络卡片',
           btn
@@ -1119,9 +1175,12 @@ const buildSearchBlob = (p: PaperEntry) =>
 
     trackBtns.forEach((btn) => {
       btn.addEventListener('click', () => {
-        activeTrack = btn.dataset.trackBtn || 'all'
-        applyFilters()
+        selectTrack(btn.dataset.trackBtn || 'all')
       })
+    })
+
+    oraLikeBtn.addEventListener('click', () => {
+      selectTrack('vla', activeSubtrack ? '' : 'ora-like')
     })
 
     sourceBtns.forEach((btn) => {
@@ -1155,14 +1214,13 @@ const buildSearchBlob = (p: PaperEntry) =>
     })
 
     resetBtn?.addEventListener('click', () => {
-      activeTrack = 'all'
       activeSource = 'all'
       activeSort = 'newest'
       query = ''
       if (searchInput) searchInput.value = ''
       if (searchClear) searchClear.hidden = true
       applyOrder()
-      applyFilters()
+      selectTrack('all')
     })
 
     root.addEventListener('click', (ev) => {
