@@ -28,8 +28,11 @@ const sortedEntries: PaperEntry[] = [...PAPER_ENTRIES].sort((a, b) =>
 const totalCount = sortedEntries.length
 const oraLikeLabel = 'VLM-based VLA · Ora-like'
 const oraLikeCount = sortedEntries.filter((p) => p.subtrack === 'ora-like').length
-const oraLikeScope = (p: PaperEntry) =>
-  p.id === 'openvla' ? (isEn ? ' (original only)' : '（仅原版）') : ''
+const oraLikeScope = (p: PaperEntry) => {
+  if (p.id === 'openvla') return isEn ? ' (original only)' : '（仅原版）'
+  if (p.id === 'when-reasoning-helps-action') return isEn ? ' (DeepThinkVLA study)' : '（DeepThinkVLA 实验）'
+  return ''
+}
 const spotlightEntries = sortedEntries.filter((p) => p.sources.includes('spotlight'))
 const spotlightCount = spotlightEntries.length
 const historyCount = sortedEntries.filter((p) => p.sources.includes('history')).length
