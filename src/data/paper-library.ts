@@ -259,17 +259,17 @@ export const PAPER_ENTRIES: PaperEntry[] = [
       '<strong>Generalist Frontier Scaling</strong>: Reaches <strong>60.8%</strong> on BEHAVIOR-1K (vs 40.4% for GPT-6.3 Astra) and <strong>58.4 pts</strong> (#1 Open Track) on RoboColiseum II alongside silicon design and physics breakthroughs.'
     ],
     takeaway:
-      '2026 年底改写具身竞争格局的分水岭：证明“小号静态 VLM + 外挂动作头”在开放世界认知上已难敌前沿原生通才模型；但 58 秒扶花瓶剪辑背后耗时 73 分钟云端推理与试错，恰好印证了端侧毫秒级小脑与边云分层不可替代。',
+      '花瓶歪了，空着的手先去找一个看得清的角度。要判断侧视画面帮了多少，还得看同样抬手、却遮掉侧视画面时的表现。官方片段剪自四段共约 73 分钟的录像，其中包括连接中断。',
     takeawayEn:
-      'Reshapes late-2026 embodied AI by proving frontier generalist models dominate open-world cognition, while the 73-minute trial budget behind a 58s clip underscores why local millisecond System 0/1 loops remain indispensable.',
+      'How much did the side view help? I would repeat the wrist motion with that view masked. The clip spans four sessions totalling about 73 minutes, including connectivity interruptions.',
     keywords: ['OpenAI Voyager', 'BEHAVIOR-1K 60.8%', 'RoboColiseum II #1', '仿真-真机闭环', '钢琴/花瓶真机演示', '边云分层'],
-    historyNote: '2026-12-24 深度梳理 · 站内路线研判核心坐标（附官方真机演示视频与实测效果）',
-    historyNoteEn: 'Curated 2026-12-24 · Core pillar of our action-paradigms deep dive (with official robotics demos)',
+    historyNote: '再看花瓶演示时，留意空着的那只手和腕部相机。',
+    historyNoteEn: 'Watch the free hand and its wrist camera in the vase demo.',
     links: {
       project: 'https://openai.com/index/voyager/#robotics',
       video: 'https://www.youtube.com/watch?v=k6k-l4MAPCg',
-      noteZh: '/blog/embodied-action-paradigms-2026',
-      noteEn: '/en/blog/embodied-action-paradigms-2026'
+      noteZh: '/blog/skydive-ada-ora',
+      noteEn: '/en/blog/skydive-ada-ora'
     },
     citation:
       'OpenAI. Introducing OpenAI Voyager and GPT-Ada (Robotics & Physical AI Demonstrations). Dec 21, 2026. https://openai.com/index/voyager/#robotics',
@@ -508,8 +508,8 @@ export const PAPER_ENTRIES: PaperEntry[] = [
       project: 'https://openai.com/index/meet-skydive/',
       code: 'https://github.com/LambdaHumanoid/Awesome-skydive-robotics',
       video: 'https://www.youtube.com/watch?v=PTuBIC_1tmc',
-      noteZh: '/blog/embodied-action-paradigms-2026',
-      noteEn: '/en/blog/embodied-action-paradigms-2026'
+      noteZh: '/blog/skydive-ada-ora',
+      noteEn: '/en/blog/skydive-ada-ora'
     },
     citation:
       'OpenAI. Meet Skydive in ChatGPT (Powered by GPT-6.1 Terra). Dec 14, 2026. https://openai.com/index/meet-skydive/; Robotics Ecosystem: NVIDIA SuperSONIC & Awesome-Skydive-Robotics.',
@@ -538,10 +538,10 @@ export const PAPER_ENTRIES: PaperEntry[] = [
       {
         title: 'Skydive4Real：双目 UR5e 真机实时控制面板',
         titleEn: 'Skydive4Real: Dual-Camera Real UR5e Control Console',
-        metric: '零微调接管 Linux 机械臂控制台 · 真机闭环',
-        metricEn: 'Zero-shot UR5e real-arm control via Linux GUI',
-        caption: '开源社区将真实 UR5e 双相机画面与控制界面接入 Skydive，无需训练专属 VLA 权重即可直接通过实时视觉流与自然语言指令驱动实体机械臂。',
-        captionEn: 'Community open-source dual-camera UR5e cockpit steered directly by Skydive in real time with zero robot-specific policy fine-tuning.',
+        metric: 'UR5e 真机 · 前视与腕部相机 · 4 倍速',
+        metricEn: 'UR5e hardware · Front and wrist views · 4× playback',
+        caption: '人和 Skydive 都能操作同一组按钮。本地程序负责逆运动学和关节控制。作者标明真机片段为四倍速，未说明这一段的每次操作由谁发出。',
+        captionEn: 'A person or Skydive can use the same buttons. Local code handles inverse kinematics and joint control. The authors label the footage as 4× speed and leave the operator of each command unspecified.',
         kind: 'gif',
         poster: '/media/papers/skydive-ur5e-real.jpg',
         src: '/media/papers/skydive-ur5e-real.gif',
@@ -614,7 +614,10 @@ export const PAPER_ENTRIES: PaperEntry[] = [
     historyNote: '2026-12-24 重点拆解 · Ora-like 统一自回归路线核心范本',
     historyNoteEn: 'Deep dive on 2026-12-24 · Reference template for Ora-like unified VLM-VLAs',
     links: {
-      code: 'https://github.com/amazon-far/Ora'
+      code: 'https://github.com/amazon-far/Ora',
+      project: 'https://ora-omni.github.io/',
+      noteZh: '/blog/skydive-ada-ora',
+      noteEn: '/en/blog/skydive-ada-ora'
     },
     citation:
       'Amazon FAR, UC Berkeley, CMU. Ora: Realtime Omni Action Model (ROMA). 2026. https://github.com/amazon-far/Ora'
@@ -1033,6 +1036,51 @@ export const PAPER_ENTRIES: PaperEntry[] = [
       bench: 'https://norin.top/embodied-chip-bench/#record-L2-1'
     },
     citation: 'General-Robo. VLMs are Native Action Models (EASG). arXiv:2610.12832, Oct 2026.'
+  },
+  {
+    id: 'when-reasoning-helps-action',
+    short: 'When Reasoning Helps Action',
+    track: 'vla',
+    sources: ['history'],
+    date: '2026-09-30',
+    sortDate: '2026-09-30',
+    venue: 'Stanford · arXiv:2610.00601',
+    titleEn: 'When Reasoning Helps Action: Monitoring and Steering Chain-of-Thought in Vision-Language-Action Policies',
+    titleZh: '推理何时有助于行动？监测和引导视觉语言动作策略的思维链',
+    oneLiner: '把“抓住了没有”说得更准以后，机械臂能多完成几次任务？在 1,509 个配对回合中，68 次由失败转为成功，77 次由成功转为失败。',
+    oneLinerEn: 'Does a better account of the grasp help the arm finish the job? Across 1,509 paired episodes, 68 failures became successes and 77 successes became failures.',
+    problem: '一段错误的推理能否被及时发现并改好？改好以后，接下来的动作会往预期的方向变吗？作者把这两个问题分开测。',
+    problemEn: 'Can an error be caught and corrected while a policy reasons? Does the next action then change in the intended direction? The authors test these questions separately.',
+    mechanisms: [
+      'TRUST 离线训练一个价值模型，读到思维链的一部分就估计整段推理最终答对的可能性，用它引导后续生成。原策略的权重保持冻结。',
+      '在 DeepThinkVLA 上，每类陈述评测 996 条推理记录。抓取状态的正确率从 69.3% 升到 90.2%，动作选择从 68.8% 升到 85.9%。LIBERO-Plus 闭环成功率从 78.86% 变到 78.26%，差异不显著。',
+      '同一方法用到驾驶策略 Alpamayo 1.5 上，在按基线表现选出的 300 个 AlpaSim 困难场景中，碰撞率从 15.33% 降至 10.67%。'
+    ],
+    mechanismsEn: [
+      'TRUST trains a value model offline to estimate the correctness of a complete reasoning trace from its prefix. It steers generation while keeping the policy frozen.',
+      'On DeepThinkVLA, the authors score 996 traces per claim type. Grasp-state accuracy rises from 69.3% to 90.2% and action-choice accuracy from 68.8% to 85.9%. LIBERO-Plus success changes from 78.86% to 78.26%, with no significant difference.',
+      'For the driving policy Alpamayo 1.5, the collision rate falls from 15.33% to 10.67% on 300 challenging AlpaSim scenarios selected using baseline performance.'
+    ],
+    takeaway: '我会把论文图 5 和表 III 放在一起读。前者看夹爪有没有朝说好的方向动，后者评文字。两张图表之间的差距，正好是下次做 CoT 实验该追的那一步。',
+    takeawayEn: 'Read Figure 5 alongside Table III. One tracks what the gripper did, the other scores the text. That gap is where I would start a CoT experiment.',
+    keywords: ['TRUST', 'CoT', 'DeepThinkVLA', 'LIBERO-Plus', 'Alpamayo 1.5', 'AlpaSim', '闭环评测'],
+    historyNote: '重点看第 V-B 节的配对结果，以及第 V-C 节替换推理文本的对照。',
+    historyNoteEn: 'See §V-B for paired outcomes and §V-C for the reasoning substitution controls.',
+    links: {
+      arxiv: 'https://arxiv.org/abs/2610.00601',
+      noteZh: '/blog/skydive-ada-ora',
+      noteEn: '/en/blog/skydive-ada-ora'
+    },
+    citation: 'Sathwik Karnik, Joseph JR. Lee, Aryaman Gupta, and Somil Bansal. When Reasoning Helps Action: Monitoring and Steering Chain-of-Thought in Vision-Language-Action Policies. arXiv:2610.00601, 2026.',
+    bibtex: `@misc{karnik2026reasoning,
+  author = {Karnik, Sathwik and Lee, Joseph JR. and Gupta, Aryaman and Bansal, Somil},
+  title = {When Reasoning Helps Action: Monitoring and Steering Chain-of-Thought in Vision-Language-Action Policies},
+  year = {2026},
+  eprint = {2610.00601},
+  archivePrefix = {arXiv},
+  primaryClass = {cs.RO},
+  url = {https://arxiv.org/abs/2610.00601}
+}`
   },
   {
     id: 'action-sim-lam',
