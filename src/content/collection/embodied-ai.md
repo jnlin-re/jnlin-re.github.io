@@ -7,7 +7,6 @@ heroImage:
   src: '../../assets/projects/embodied-chip-bench.jpg'
   alt: 'Embodied AI & Systems'
 bloglist:
-  - ora-spatial-action-gap
   - skydive-ada-ora
   - embodied-action-paradigms-2026
   - pi1-embodied-intelligence

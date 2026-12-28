@@ -40,6 +40,10 @@ export default defineConfig({
   site: isGithubPages ? `https://${config.personal?.domains?.githubPages || 'example.github.io'}/` : (isCloudflare ? `https://${config.personal?.domains?.cloudflare || 'example.pages.dev'}/` : `https://${config.personal?.domains?.main || 'example.com'}/`),
   // base: '/docs',
   trailingSlash: 'never',
+  redirects: {
+    '/blog/ora-spatial-action-gap': '/#ora-spatial-gap',
+    '/en/blog/ora-spatial-action-gap': '/en/#ora-spatial-gap'
+  },
 
   // Internationalization
   i18n: {

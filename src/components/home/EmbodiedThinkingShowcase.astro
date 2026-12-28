@@ -1,7 +1,7 @@
 ---
 import { Image } from 'astro:assets'
 import { Icon } from '@/components/user'
-import oraCover from '@/assets/covers/ora-spatial-action-gap.webp'
+import OraCubeTrial from '@/components/embodied/OraCubeTrial.astro'
 import pi1Cover from '@/assets/covers/pi1-horizon.webp'
 
 interface Props {
@@ -63,33 +63,66 @@ const pillars = [
       : '独立价值专家在遥操作、自主试错与失败恢复数据上评估分布式 V/Q 并计算优势 A = Q − V，作为条件信号注入流匹配训练，推理期直接锁定高优势，与 NVIDIA GR00T 仿真在线 RL 形成双线互补。'
   }
 ]
----
 
-<a
-  href={isEn ? '/en/blog/ora-spatial-action-gap' : '/blog/ora-spatial-action-gap'}
-  class='group flex items-center gap-3 rounded-xl border border-border bg-card p-3 transition-colors hover:border-primary/40 sm:gap-4'
->
-  <Image
-    src={oraCover}
-    width={384}
-    height={216}
-    alt=''
-    class='w-1/3 max-w-44 shrink-0 rounded-lg'
-  />
-  <div class='flex flex-col gap-1'>
-    <span class='text-xs text-muted-foreground'>
-      {isEn ? 'Ora experiment' : '实验记录'} · <time datetime='2026-12-28'>2026.12.28</time>
-    </span>
-    <h3 class='font-semibold leading-snug group-hover:text-primary'>
-      {isEn ? 'Eight right answers, one wrong red cube' : 'Ora 答对了八道空间题，还是拿错了红积木'} →
-    </h3>
-    <p class='hidden text-sm text-muted-foreground sm:block'>
-      {isEn
-        ? 'Three more correct answers and one more successful pick, on different tables.'
-        : '多答对的三道题，和多抓对的那一块，发生在不同的桌子上。'}
-    </p>
-  </div>
-</a>
+const changedScenes = [
+  { scene: '9661', qa: '5 → 6', qaChanged: true, pick: '2 → 2', pickChanged: false },
+  { scene: '9690', qa: '7 → 8', qaChanged: true, pick: '2 → 2', pickChanged: false },
+  { scene: '10771', qa: '6 → 7', qaChanged: true, pick: '2 → 2', pickChanged: false },
+  { scene: '10621', qa: '8 → 8', qaChanged: false, pick: '1 → 2', pickChanged: true }
+]
+
+const qaAuditRows = [
+  { model: 'Qwen3.5-9B', table: '162', indoor: '2808', vertical: '901', depth: '794', highlight: false },
+  { model: 'Ora', table: '184', indoor: '2707', vertical: '794', depth: '823', highlight: false },
+  { model: 'S0P0', table: '185', indoor: '2698', vertical: '789', depth: '817', highlight: false },
+  { model: 'S1P0', table: '187', indoor: '2698', vertical: '789', depth: '821', highlight: false },
+  { model: 'S0P1', table: '186', indoor: '2699', vertical: '789', depth: '818', highlight: false },
+  { model: 'S1P1', table: '187', indoor: '2698', vertical: '792', depth: '818', highlight: true },
+  { model: 'D0', table: '185', indoor: '2701', vertical: '791', depth: '820', highlight: false },
+  { model: 'D1', table: '186', indoor: '2702', vertical: '789', depth: '823', highlight: false }
+]
+
+const closedLoopRows = [
+  { model: 'Ora', lift: '46', strict: '45', both: '21', autoStop: '17', highlight: false },
+  { model: 'S0P0', lift: '46', strict: '46', both: '22', autoStop: '21', highlight: false },
+  { model: 'S1P0', lift: '47', strict: '47', both: '23', autoStop: '16', highlight: false },
+  { model: 'S0P1', lift: '47', strict: '46', both: '22', autoStop: '21', highlight: false },
+  { model: 'S1P1', lift: '47', strict: '46', both: '22', autoStop: '18', highlight: true },
+  { model: 'D0', lift: '46', strict: '45', both: '21', autoStop: '17', highlight: false },
+  { model: 'D1', lift: '46', strict: '46', both: '22', autoStop: '17', highlight: false }
+]
+
+const gapReferences = [
+  {
+    label: 'Encoded but Not in Control',
+    href: 'https://arxiv.org/html/2610.06235v1#S5.F3',
+    summary: isEn
+      ? 'Change the instruction while keeping the scene fixed. A probe can read the new target from the model, yet the robot often reaches for the old one.'
+      : '桌面不动，只换指令。研究者能从模型内部读出新目标，机械臂却常常还去抓原来的物体。'
+  },
+  {
+    label: 'CRAFT',
+    href: 'https://arxiv.org/html/2610.00524v1#S3.F2',
+    summary: isEn
+      ? 'Where the hand starts matters. CRAFT pairs the skill called for by a new instruction with the robot state and action from a demonstration of that skill.'
+      : '换一句指令，手的起点也得对得上。CRAFT 从新指令里提取要做的技能，再配上演示这项技能时的机器人状态和动作。'
+  },
+  {
+    label: 'BEHAVIOR-Spatial',
+    href: 'https://arxiv.org/html/2610.34051v2#S5.T4',
+    summary: isEn
+      ? 'When the requested object changed, marking it with a dot raised strict success from 10.0% to 24.9%. The simulator supplied the correct location during training and testing.'
+      : '换指令、换目标时，给目标画上圆点，严格成功率从 10.0% 升到了 24.9%。训练和测试时，圆点的位置都由模拟器提供。'
+  },
+  {
+    label: 'Tsai et al.',
+    href: 'https://arxiv.org/html/2606.27663v2#S3.F2',
+    summary: isEn
+      ? 'How far is the gripper from the target, and in which direction? The authors use depth to calculate that 3D offset and feed it directly to the action head.'
+      : '夹爪离目标还有多远，往哪边走？作者用深度信息算出目标相对夹爪的三维位移，直接交给生成动作的网络。'
+  }
+]
+---
 
 <div
   class='group/note relative overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all duration-300 hover:border-primary/40 hover:shadow-md'
@@ -142,8 +175,8 @@ const pillars = [
     <p class='m-0 text-sm leading-relaxed text-muted-foreground'>
       {
         isEn
-          ? 'Synthesizing my ongoing reflection on embodied intelligence and World Action Models (WAM): how π₁ replaces static VLM adaptation with Qwen3-8B action-native pretraining, bridges 1–2s reasoning to 50Hz control via MoT shared KV cache, internalizes physics via video VAE flow matching, and scales beyond imitation with a Value Expert.'
-          : '围绕我对具身智能与世界动作模型（WAM）的思考复盘：系统拆解 π₁ 如何抛弃静态 VLM 套壳、用 MoT 共享 KV Cache + 显式文本记忆打通双频异步闭环、借视频 VAE 联合流匹配构建零推理开销隐式世界模型，并用价值专家优势条件化突破模仿学习上限。'
+          ? 'Synthesizing ongoing analysis of embodied intelligence and World Action Models (WAM): how π₁ replaces static VLM adaptation with Qwen3-8B action-native pretraining, bridges 1–2s reasoning to 50Hz control via MoT shared KV cache, internalizes physics via video VAE flow matching, and scales beyond imitation with a Value Expert.'
+          : '围绕具身智能与世界动作模型（WAM）的系统拆解：π₁ 如何抛弃静态 VLM 套壳、用 MoT 共享 KV Cache + 显式文本记忆打通双频异步闭环、借视频 VAE 联合流匹配构建零推理开销隐式世界模型，并用价值专家优势条件化突破模仿学习上限。'
       }
     </p>
 
@@ -242,6 +275,256 @@ const pillars = [
   </div>
 </div>
 
+<details
+  id='ora-spatial-gap'
+  data-ora-vignette
+  class='group/vignette min-w-0 scroll-mt-24 rounded-2xl border border-border bg-card shadow-sm hover:border-primary/35 open:border-primary/40'
+>
+  <summary class='flex cursor-pointer list-none flex-col gap-2 p-4 sm:p-5 [&::-webkit-details-marker]:hidden'>
+    <span class='flex items-center gap-2 text-xs text-muted-foreground'>
+      <span class='font-medium text-primary'>{isEn ? 'Lab note' : '实验小记'}</span>
+      <time datetime='2026-12-28'>2026.12.28</time>
+      <span class='ml-auto group-open/vignette:hidden'>{isEn ? 'See both runs ↓' : '看两次抓放 ↓'}</span>
+      <span class='ml-auto hidden group-open/vignette:inline'>{isEn ? 'Close ↑' : '收起 ↑'}</span>
+    </span>
+    <span class='text-base font-semibold leading-snug text-foreground sm:text-lg'>
+      {isEn ? 'Ora got all eight answers right and picked the wrong cube' : '八道题全答对了，Ora 还是拿错了积木'}
+    </span>
+    <span class='text-sm leading-relaxed text-muted-foreground'>
+      {isEn
+        ? 'Two red cubes sat on the table. Ora was asked to move the left one, then, after a reset, the right one. Both times the cube on the right ended up on the green pad.'
+        : '桌上有两块红积木。先让 Ora 拿左边的，摆回原位，再让它拿右边的。两次放上绿垫的都是右边那块。'}
+    </span>
+  </summary>
+
+  <div class='flex min-w-0 flex-col gap-4 border-t border-border/70 p-4 text-sm leading-relaxed sm:p-5'>
+    <OraCubeTrial lang={lang} />
+
+    <p>
+      {isEn
+        ? 'The simulator counted both runs as successes. Its original task accepted either red cube. Only the second run passed once the score also depended on which cube reached the pad.'
+        : '模拟器两次都判成功。原来的任务只要求搬一块红积木，左右哪块都行。把「得是指定的那一块」也算进成绩，就只剩第二次过关了。'}
+    </p>
+    <p>
+      {isEn
+        ? 'Shown the same overhead image in a separate quiz, Ora picked the correct coordinates for the left cube, even when the choices were reversed. During the pick it had neither the choices nor its earlier answer.'
+        : '单独拿这张顶视图做选择题，Ora 能选出左边那块的坐标。把选项倒过来排，它也选得对。真正动手时没有选项，做题时选出的坐标也不会传给机械臂。'}
+    </p>
+    <h4 class='mt-1 text-base font-semibold'>
+      {isEn ? 'Did better answers help with the next pick?' : '题答得更准，手也跟着准了吗？'}
+    </h4>
+    <p>
+      {isEn
+        ? 'Including this scene, the test covered 24 layouts. Each had eight questions and two opposite instructions, both starting from the same setup. After fine-tuning, Ora got three more questions right out of 192 and made one more correct placement in 48 attempts.'
+        : '算上刚才那一桌，一共测了 24 种摆法。每种出 8 道题，再从同一起点按两条相反的指令各搬一次。微调后，192 道题多答对了 3 道，48 次抓放多做成了 1 次。'}
+    </p>
+    <table class='w-full border-collapse text-sm tabular-nums'>
+      <caption class='pb-2 text-left text-sm text-muted-foreground'>
+        {isEn ? 'All four layouts where scores changed · Original Ora → S1P1' : '分数有变化的四张桌子 · 原版 Ora → 微调版 S1P1'}
+      </caption>
+      <thead>
+        <tr class='border-b border-border text-muted-foreground'>
+          <th scope='col' class='py-1.5 text-left font-medium'>{isEn ? 'Scene' : '场景'}</th>
+          <th scope='col' class='py-1.5 text-right font-medium'>{isEn ? 'Quiz / 8' : '答对题数 / 8'}</th>
+          <th scope='col' class='py-1.5 text-right font-medium'>{isEn ? 'Placed / 2' : '放对次数 / 2'}</th>
+        </tr>
+      </thead>
+      <tbody class='divide-y divide-border/50'>
+        {
+          changedScenes.map((row) => (
+            <tr>
+              <th scope='row' class='py-1.5 text-left font-normal'>{row.scene}</th>
+              <td class:list={['py-1.5 text-right', row.qaChanged ? 'font-semibold text-primary' : 'text-muted-foreground']}>
+                {row.qa}
+              </td>
+              <td class:list={['py-1.5 text-right', row.pickChanged ? 'font-semibold text-emerald-700 dark:text-emerald-400' : 'text-muted-foreground']}>
+                {row.pick}
+              </td>
+            </tr>
+          ))
+        }
+      </tbody>
+    </table>
+    <p>
+      {isEn
+        ? 'On the first three tables, the original Ora had already made all six placements. The one extra success came on table 10621, where it finally picked the blue cube on the right. Its quiz score there had been perfect all along.'
+        : '前三张桌子上，原版 Ora 就把 6 次抓放全做对了。微调后多拿对的那一块，是 10621 号桌上靠右的蓝积木。可那张桌子的题，原版早就答了满分。'}
+    </p>
+    <p>
+      <strong>{isEn ? 'The gains came on different tables. ' : '多答对的题和多拿对的积木，出现在不同的桌子上。'}</strong>
+      {isEn
+        ? 'With perfect quiz scores on 19 of the 24 layouts and only three failed placements to begin with, there was little room to tell whether better answers helped the robot choose.'
+        : '原版在 24 种摆法里有 19 种答了满分，抓放也只失手 3 次。能拿来检验「题答对了，手会不会跟着改」的机会太少。'}
+    </p>
+    <p>
+      {isEn
+        ? 'And the two red cubes at the start? After fine-tuning, Ora still picked the one on the right both times.'
+        : '再看开头那两块红积木。微调过的 Ora，还是两次都拿了右边那块。'}
+    </p>
+
+    <details class='border-t border-border/70 pt-3'>
+      <summary class='cursor-pointer font-medium hover:text-primary'>
+        {isEn ? 'What changed when Ora practised both instructions?' : '同一张桌子，两条指令都练过会怎样？'}
+      </summary>
+      <div class='mt-3 space-y-3'>
+        <p>
+          {isEn
+            ? 'D0 practised one command twice from each starting view. D1 practised each of the opposing commands once, with a successful demonstration for each. Both picked up the requested cube first in 46 of 48 runs.'
+            : '每种摆法练两次。D0 把同一条指令练两遍，D1 把两条相反的指令各练一遍，每条都配一段成功示范。测试时，48 次抓放里，两版都恰好有 46 次一开始就选对了积木。'}
+        </p>
+        <p>
+          {isEn
+            ? 'The tie hides two changes. D1 fixed the right-hand pick on table 9300. On table 9511, D0 got the blue cube over the pad but ran out of time before the simulator registered a release. D1 never lifted any cube as much as 2 cm. Both runs scored zero.'
+            : '有两局刚好抵消了。9300 号桌上，D0 拿错了，D1 拿对了右边那块。到了 9511 号桌，D0 把蓝块送到绿垫上方，时间用完还没松手。D1 连一块积木都没抬到 2 厘米。后面这两次失败，记分表上都是 0。'}
+        </p>
+        <p>
+          {isEn
+            ? 'D0 completed 45 placements and D1 completed 46. D1 gained one quiz answer, on table 9690.'
+            : '最后，D0 放对了 45 次，D1 放对了 46 次。D1 多答对的那道题又在别处，还是 9690 号桌。'}
+        </p>
+      </div>
+    </details>
+
+    <details class='border-t border-border/70 pt-3'>
+      <summary class='cursor-pointer font-medium hover:text-primary'>
+        {isEn ? 'How do other studies test which object the robot chose?' : '怎样看出机械臂选中了哪一块？四篇论文的做法'}
+      </summary>
+      <ul class='mt-3 space-y-3'>
+        {
+          gapReferences.map((ref) => (
+            <li>
+              <a href={ref.href} target='_blank' rel='noopener noreferrer' class='font-medium underline decoration-primary/40 underline-offset-2'>
+                {ref.label} ↗
+              </a>
+              {' '}{ref.summary}
+            </li>
+          ))
+        }
+      </ul>
+      <p class='mt-3'>
+        {isEn
+          ? 'A test for Ora would keep “take the left cube” fixed. Try no dot, a dot on the left cube, a dot deliberately placed on the right cube, then a dot placed by the model. Record which cube leaves the table first and which one ends up on the pad.'
+          : '可以给 Ora 设计一个对照。指令始终是「拿左边那块」，依次试试不画点、点在左块、故意点在右块、让模型自己点。每次记两件事，先抬起哪块，最后放好哪块。'}
+      </p>
+    </details>
+
+    <details class='border-t border-border/70 pt-3'>
+      <summary class='cursor-pointer font-medium hover:text-primary'>
+        {isEn ? 'All eight results, training details and CSV' : '八组成绩、训练方法和逐场景数据'}
+      </summary>
+      <div class='mt-3 flex min-w-0 flex-col gap-3'>
+        <p>
+          {isEn
+            ? 'On the tabletop, “higher” means closer to the top of the image. The cubes are equally tall. Of 176 vertical questions in training, only six were ones Qwen3.5-9B answered correctly and Ora missed.'
+            : '桌上的积木一样高。顶视图里问哪块“更靠上”，看的是谁离画面上沿更近。训练时有 176 道题涉及上下，只有 6 道是 Qwen3.5-9B 答对、原版 Ora 答错的。'}
+        </p>
+        <p>
+          {isEn
+            ? 'The extra correct answers on the tabletop quiz did not carry over to the overall indoor score. On EmbSpatial-Bench, the original Ora answered 2,707 of 3,640 questions correctly. S1P1 got 2,698. All eight models returned a readable answer to every question.'
+            : '换成 EmbSpatial-Bench 的室内画面，微调后的总分没有提高。3,640 道题里，原版答对 2,707 道，S1P1 答对 2,698 道。八组模型的答案都能正常解析。'}
+        </p>
+        <div class='grid min-w-0 grid-cols-1 gap-4 text-sm tabular-nums'>
+          <div class='overflow-x-auto'>
+            <table class='w-full border-collapse tabular-nums'>
+              <caption class='pb-1 text-left font-medium'>{isEn ? 'Correct answers' : '答对的题数'}</caption>
+              <thead>
+                <tr class='border-b border-border text-muted-foreground'>
+                  <th class='py-1 text-left font-medium'>{isEn ? 'Model' : '版本'}</th>
+                  <th class='py-1 text-right font-medium'>{isEn ? 'Table /192' : '桌面 /192'}</th>
+                  <th class='py-1 text-right font-medium'>{isEn ? 'Indoor /3640' : '室内 /3640'}</th>
+                  <th class='py-1 text-right font-medium'>{isEn ? 'Vertical /1198' : '上下 /1198'}</th>
+                  <th class='py-1 text-right font-medium'>{isEn ? 'Depth /1206' : '远近 /1206'}</th>
+                </tr>
+              </thead>
+              <tbody class='divide-y divide-border/40'>
+                {
+                  qaAuditRows.map((r) => (
+                    <tr class:list={[r.highlight && 'font-semibold text-foreground']}>
+                      <td class='py-1 font-mono'>{r.model}</td>
+                      <td class='py-1 text-right font-mono'>{r.table}</td>
+                      <td class='py-1 text-right font-mono'>{r.indoor}</td>
+                      <td class='py-1 text-right font-mono'>{r.vertical}</td>
+                      <td class='py-1 text-right font-mono'>{r.depth}</td>
+                    </tr>
+                  ))
+                }
+              </tbody>
+            </table>
+          </div>
+
+          <div class='overflow-x-auto'>
+            <table class='w-full border-collapse tabular-nums'>
+              <caption class='pb-1 text-left font-medium'>{isEn ? 'Pick and place, two cubes of the same colour' : '两块同色积木的抓放结果'}</caption>
+              <thead>
+                <tr class='border-b border-border text-muted-foreground'>
+                  <th class='py-1 text-left font-medium'>{isEn ? 'Policy' : '策略'}</th>
+                  <th class='py-1 text-right font-medium'>{isEn ? 'Lifted first /48' : '先拿对 /48'}</th>
+                  <th class='py-1 text-right font-medium'>{isEn ? 'Placed /48' : '放对了 /48'}</th>
+                  <th class='py-1 text-right font-medium'>{isEn ? 'Both tasks /24' : '两次都放对 /24'}</th>
+                  <th class='py-1 text-right font-medium'>{isEn ? 'Placed and stopped /48' : '放对并主动停下 /48'}</th>
+                </tr>
+              </thead>
+              <tbody class='divide-y divide-border/40'>
+                {
+                  closedLoopRows.map((r) => (
+                    <tr class:list={[r.highlight && 'font-semibold text-foreground']}>
+                      <td class='py-1 font-mono'>{r.model}</td>
+                      <td class='py-1 text-right font-mono'>{r.lift}</td>
+                      <td class='py-1 text-right font-mono'>{r.strict}</td>
+                      <td class='py-1 text-right font-mono'>{r.both}</td>
+                      <td class='py-1 text-right font-mono'>{r.autoStop}</td>
+                    </tr>
+                  ))
+                }
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <p>
+          {isEn
+            ? 'The tabletop quiz counted an answer only if both orders of the choices were correct. The indoor quiz includes 1,236 left/right questions as well as the vertical and depth questions above.'
+            : '桌面题把选项正排、倒排各问一次，两次都对才得分。室内题除了表里的上下和远近，还包括 1,236 道左右题。'}
+        </p>
+        <ul class='list-disc space-y-2 pl-5'>
+          <li>
+            {isEn
+              ? 'All six variants kept Ora-BF16 frozen and trained rank-8 LoRA adapters in the language layers. Each used 11 simulation demonstrations, 44 updates, 1,596 action chunks and 704 question presentations, with one training seed.'
+              : '六个微调版本都冻结 Ora-BF16 的原始权重，只在语言层训练秩为 8 的 LoRA。每组用同样的 11 条仿真示范，更新 44 次，共 1,596 个动作块、704 次问答输入。每组只用一个训练随机种子。'}
+          </li>
+          <li>
+            {isEn
+              ? 'S0 used geometric labels. S1 mixed in Qwen’s answer probabilities at equal weight on vertical questions it answered correctly in both orders. P0 paired red with up/down and blue with left/right. P1 covered all four combinations. D0 and D1 used geometric labels on 22 starting views.'
+              : 'S0 用几何真值。S1 只在 Qwen 换序前后都答对的上下题里，把真值和 Qwen 的选项概率各混一半。P0 让红块练上下、蓝块练左右，P1 两种颜色都练两个方向轴。D0、D1 使用几何真值和同样的 22 套初始画面。'}
+          </li>
+          <li>
+            {isEn
+              ? 'A lift counted at 2 cm for at least 80 ms. Placements at the limit of 64 action chunks counted even if the policy had yet to stop. With either same-colour cube accepted, Ora and S1P1 both passed 47 of 48 runs. All seven policies also passed 12 separate trials without direction words.'
+              : '积木抬高至少 2 厘米、持续至少 80 毫秒才算抬起。到 64 个动作块时已经放好的也算成功。如果允许搬任意同色块，原版和 S1P1 都是 48 次成功 47 次。另测的 12 条不指定方向的指令，七个策略都通过了。'}
+          </li>
+          <li>
+            {isEn
+              ? 'Both commands for a layout stayed together during resampling. The 95% intervals for S1P1 minus Ora were 0 to +3.13 percentage points on the quiz and 0 to +6.25 on placement. Two-sided sign-flip tests gave p = 0.25 and p = 1 respectively. D1 versus D0 also gave p = 1 for placement.'
+              : '按桌面布局配对重采样，同一桌的两条指令一起抽取。S1P1 相对原版的答题率差值，95% 区间为 0 到 +3.13 个百分点，抓放成功率差值为 0 到 +6.25 个百分点。双侧符号翻转检验的 p 值分别为 0.25 和 1。D1 与 D0 的抓放对比同样是 p = 1。'}
+          </li>
+        </ul>
+        <div class='flex flex-wrap items-center justify-between gap-2 border-t border-border/50 pt-3'>
+          <a href='/media/ora-spatial-action-gap/by-scene.csv' download class='font-medium text-primary underline underline-offset-2'>
+            {isEn ? 'Download per-scene scores (CSV)' : '下载逐场景成绩（CSV）'}
+          </a>
+          <span class='text-sm text-muted-foreground'>
+            <a href='https://github.com/amazon-far/Ora' target='_blank' rel='noopener noreferrer' class='underline underline-offset-2'>Ora</a>
+            {' · '}
+            <a href='https://github.com/Tonghe-Zhang/abc-rigor' target='_blank' rel='noopener noreferrer' class='underline underline-offset-2'>ABC</a>
+            {' · '}
+            <a href='https://aclanthology.org/2024.acl-short.33/' target='_blank' rel='noopener noreferrer' class='underline underline-offset-2'>EmbSpatial-Bench</a>
+          </span>
+        </div>
+      </div>
+    </details>
+  </div>
+</details>
+
 <script>
   document.querySelectorAll<HTMLElement>('[data-home-pillar-tabs]').forEach((root) => {
     if (root.dataset.bound === 'true') return
@@ -271,4 +554,12 @@ const pillars = [
       })
     })
   })
+
+  const openVignetteFromHash = () => {
+    if (window.location.hash !== '#ora-spatial-gap') return
+    const el = document.getElementById('ora-spatial-gap')
+    if (el instanceof HTMLDetailsElement) el.open = true
+  }
+  openVignetteFromHash()
+  window.addEventListener('hashchange', openVignetteFromHash)
 </script>

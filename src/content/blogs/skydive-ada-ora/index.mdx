@@ -1,6 +1,6 @@
 ---
-title: 从 Skydive 到 GPT-Ada，我更在意空着的那只手
-description: 如果夹爪已经开始松了，这时腕部相机才拍到花瓶有点歪，机器人还来得及收住手吗？
+title: 夹爪松开前的那一眼
+description: 如果夹爪已经开始松开，腕部相机才拍到花瓶歪了，还来得及停住吗？从 Skydive 和 GPT-Ada 的两段演示，聊到一组为 Ora 设计的实验。
 publishDate: 2026-12-27
 category: research
 tags:
@@ -18,87 +18,87 @@ heroImage:
 import OraRecall from '@/components/embodied/OraRecall.astro'
 import GripperRelease from '@/components/embodied/GripperRelease.astro'
 
-我以前测机械臂的推理延迟，模型一给出动作，就按停计时器。
+点了 Stop，屏幕共享结束了。机械臂可能还在走。
 
-最近看到有人让 [Skydive](https://openai.com/index/meet-skydive/) 看着共享桌面，点鼠标操作机械臂。我本来想查查他们怎么把机械臂接上的，却在 [Skydive4Real 的使用说明](https://github.com/FreePolaris/Skydive4Real#connect-skydive)里读到一行加粗的提醒。屏幕上有两个 Stop。
+[Skydive](https://openai.com/index/meet-skydive/) 能看见共享的桌面，也能替人点鼠标。把机械臂的控制面板放上去，它就能操作机械臂了。麻烦的是，屏幕上有两个 Stop。
 
-点桌面客户端里的 Stop，屏幕共享结束了，机械臂可能还在走。点机械臂控制台里的 Stop，程序才会向机器人发出停止请求。这时候 Skydive 还能看见桌面。
+[Skydive4Real 的使用说明](https://github.com/FreePolaris/Skydive4Real#connect-skydive)特意用粗体提醒，桌面客户端里的 Stop 只管停共享。点控制台上的 Stop，程序才会向机械臂发出停止请求。这时 Skydive 还能看见桌面。
 
 <figure>
   <img src="/media/papers/skydive-ur5e-real.gif" alt="前视和腕部相机拍到同一台 UR5e 夹起萝卜，放进白色托盘。" width="540" height="184" loading="lazy" />
   <figcaption><a href="https://github.com/FreePolaris/Skydive4Real">Skydive4Real</a> 的真机录像，四倍速。人和模型共用一套面板，从录像里看不出每一步是谁点的。</figcaption>
 </figure>
 
-比如夹爪离萝卜还差一厘米，我把步长设成 10 mm，点一下「X+」。[本地程序](https://github.com/FreePolaris/Skydive4Real/blob/main/core/devices.py#L381-L496)读出夹爪的位置和朝向，算好各个关节该转多少，再把指令一条条发出去。
+假设夹爪还差一厘米就够得着萝卜。把步长设成 10 mm，点一下「X+」，[本地程序](https://github.com/FreePolaris/Skydive4Real/blob/main/core/devices.py#L381-L496)就会读出夹爪的位置和朝向，算好每个关节该转多少，再把指令一条条发出去。
 
-第一次看这套面板，我还在想，通用模型点点鼠标就能搬东西了，做视觉语言动作模型（VLA）的人还剩多少活儿？
-
-读完两个 Stop 的说明，我又想起了刚才那一厘米。假如夹爪才走了 3 mm，腕部相机就拍到夹爪快撞上托盘了，**它能在剩下的 7 mm 里停住吗？**
+如果才走了 3 mm，腕部相机就拍到托盘边缘挡在前面，**剩下的 7 mm 够机械臂停下来吗？**
 
 ## 空着的那只手
 
-这还得碰巧拍得到托盘边缘。要是相机的位置不对呢？
-
-[GPT-Ada 从 3D 打印机里取花瓶](https://openai.com/index/voyager/#robotics)这段，值得回放一次，专看没拿花瓶的那只手。
+相机要是看不清，还得先挪个位置。看 [GPT-Ada 从 3D 打印机里取花瓶](https://openai.com/index/voyager/#robotics)这段录像，先盯着没拿花瓶的那只手。
 
 <figure>
   <img src="/media/papers/gpt-ada-vase.gif" alt="一只夹爪从打印机里取出绿色花瓶，另一只手抬起腕部相机，从侧面看瓶身。" width="480" height="270" loading="lazy" />
   <figcaption>节选自 <a href="https://openai.com/index/voyager/#robotics">OpenAI Voyager</a>。原片把四段共约 73 分钟的过程剪成了 58 秒，期间有断连。录像的快慢不能用来推算控制频率。</figcaption>
 </figure>
 
-花瓶歪了。空着的手抬起来，让腕部相机从侧面看一眼，拿花瓶的手才把它摆正。
+绿色花瓶歪着。空着的手把腕部相机举到瓶身侧面，另一只手随后把花瓶转正。
 
-要是换我来采这批遥操作数据，我大概第一天就会在打印机旁边架一台相机。人看得清，采起来也快。
+如果在打印机旁边架台相机，远程操纵机械臂的人就能直接看见瓶身。人省了一步，录下来的示范也许条条成功，却找不到一次「看不清，把手挪过去瞧瞧」。
 
-麻烦也出在这台相机上。有了它，哪怕采到一万条成功的轨迹，里面可能都找不到一次「看不清，挪只手过去瞧瞧」。视频里我最想让机器人学会的那几秒，采数据时倒被我省掉了。
+录像里看得出先后，看不出这一眼帮了多大忙。不妨把取花瓶的过程做两遍。两次都让空着的手绕到侧面，路线和用时相同。一次让模型立刻看到侧视图，另一次等夹爪松开后再给它看。
 
-光看演示，还不知道这一眼帮了多大忙。我想补个对照。两次都让空着的手绕到侧面，花一样长的时间。一次马上把侧视图给模型，另一次等夹爪松开了再给。看看拿花瓶的手在松开前有没有多转那一下，方向对不对。还得放几个本来就正的花瓶，看看会不会反倒被它转歪。
+回放时就盯着拿花瓶的手腕，看它在松手前有没有多转那一下，方向对不对。再试几个本来就正的花瓶，看它会不会反倒把瓶子转歪。
 
-## Ora 会记住这一眼吗
+## 一句话留住一帧画面
 
-我想先拿 [Ora](https://ora-omni.github.io/) 试试。它根据相机画面和指令，直接给出两只手接下来六分之一秒的动作。
+[Ora](https://ora-omni.github.io/) 根据相机画面和指令，一次给出双臂接下来约六分之一秒的动作。用它做这个实验，还得分清「看过」和「能回头看」。
 
-翻它的[缓存设计](https://ora-omni.github.io/#approach)时，我发现一件挺意外的事。哪怕两次都及时拿到了侧视图，等到松手时，也可能只有一次还能回头看这张图。
+按 [Ora 的缓存规则](https://ora-omni.github.io/#approach)，普通画面在下一步就会移出全注意力缓存。可要是 Ora 看图时写下「花瓶往左歪了」，**这句话和当时那帧画面会一起留到任务结束**。
 
-普通的一帧，下一步就会从全注意力层的缓存里移走。可要是 Ora 看完这张图，写了句「花瓶往左歪了」，**这句话连同这张图，都会留到任务结束**。
+这样一来，关掉这轮推理就同时改了两件事。等夹爪要松开时，Ora 既少了「往左」两个字，也没法再调出那张图。就算花瓶倒了，也分不清缺的是哪一个。
 
-这就有点麻烦了。假设我关掉这一轮推理，原来能放稳的花瓶倒了。是因为少了「往左」两个字，还是因为松手前没法回头看那张照片了？
-
-我还没跑这个实验。要把这两个影响分开，我打算让四组先看到完全相同的画面，等空着的那只手拍到侧视图，再分别处理图和文字。
+下面这组对照还没跑。先回放同一段录像，到拍下侧视图的那一刻，再分成四组。图留不留，话里提不提左右，分开试。
 
 <OraRecall lang="zh" />
 
 <details>
-  <summary class="cursor-pointer font-medium">在 Ora 里怎么把图和话分开？</summary>
+  <summary class="cursor-pointer font-medium">Ora 的图文缓存与动作编码</summary>
 
-  [现有代码](https://github.com/amazon-far/Ora/blob/main/serving/sglang/serve.py#L677-L696)可以把指定的文字和观测一起送进去。改写前后用分词器数一遍，保持 token 数相同。要让文字留下、只移走侧视图，还得改缓存逻辑。
+  [现有代码](https://github.com/amazon-far/Ora/blob/main/serving/sglang/serve.py#L677-L696)可以把指定的文字和画面一起送进去。两种说法用分词器数一遍，保持 token 数相同。要留下文字、单独移走侧视图，还得改缓存逻辑。
 
-  这里的「移走」有个限度。模型不能从全注意力层直接调出那一帧了，线性注意力层的状态里仍然可能留着它的信息。
+  移走后，全注意力层不能再直接调出那一帧，线性注意力层的状态里仍可能留有它的信息。
+
+  Ora 在 Qwen3.5-9B 上增加了 4,096 个[动作码](/blog/embodied-action-paradigms-2026)。每次用五个码一起解出双臂的五步动作，按 30 Hz 执行，正好是六分之一秒。
 </details>
 
-[上一篇写动作表示](/blog/embodied-action-paradigms-2026)时，我一直惦记着换台机械臂怎么办。Ora 给 Qwen3.5-9B 加了 4,096 个动作码，每次用五个码一起解出双臂的五步动作，按 30 Hz 执行。换一副夹爪，同样五个码可能就不好使了。倒是「瓶底被挡住了，得从侧面看」这个判断，我希望能带到下一台机器人上。
+## 说完「松手」的下一刻
 
-## 说了「松手」，手指往哪儿动
-
-只记花瓶最后有没有倒，会漏掉不少事。[When Reasoning Helps Action](https://arxiv.org/html/2610.00601v1#S5.SS2) 给了我一个更具体的办法。作者把另一个模型 DeepThinkVLA 写下「松手」的时刻找出来，逐一核对紧跟着的那段动作。
+[When Reasoning Helps Action](https://arxiv.org/html/2610.00601v1#S5.SS2) 的作者研究了另一个模型 DeepThinkVLA。每当模型写下要松手，他们就检查夹爪紧跟着做了什么。
 
 <GripperRelease lang="zh" />
 
-图里橙色的那截比绿色长。模型说要松手，夹爪接下来合拢的次数竟然比张开的还多。
+大多数时候，两根手指之间的距离变化不超过 2 mm。剩下那些动作里，夹爪合拢的次数比张开的还多。
 
-论文作者还试着用 TRUST 引导 DeepThinkVLA 写出更准确的推理。拿「夹爪有没有抓住东西」来说，判断正确率从 69.3% 提高到 90.2%。到了 LIBERO-Plus 上，1,509 个回合的任务成功率从 78.86% 变成 78.26%，差异不显著。
+<details>
+  <summary class="cursor-pointer font-medium">成功率几乎没动，145 个回合却换了结果</summary>
 
-逐个回合对照，结果变了的却有 145 个。**68 局从失败变成成功，77 局从成功变成失败。** 两边一抵，最后只差了 9 局。
+  作者用 TRUST 引导 DeepThinkVLA 写出更准确的推理。判断夹爪有没有抓住东西，正确率从 69.3% 升到 90.2%。在 LIBERO-Plus 的 1,509 个回合里，任务成功率从 78.86% 变成 78.26%，差异不显著。
 
-[这篇论文](/blog/paper#paper-when-reasoning-helps-action)没测 Ora。我想借用的是它核对动作的办法。每次 Ora 写下「往左歪了」，就把当时的侧视图、下一段手腕的转向和松手后花瓶的姿态摆在一起看。
+  逐个回合对照，68 次失败变成了成功，77 次成功变成了失败。两边一抵，只差 9 次。
+</details>
 
-## 芥末瓶放对了，也倒了
+[这篇论文](/blog/paper#paper-when-reasoning-helps-action)没测 Ora。花瓶实验可以借用这个办法，每当 Ora 写下「往左歪了」，就把当时的侧视图、手腕接下来的转向和松手后花瓶的姿态摆在一起看。
 
-前几天做 [ABC 仿真](https://github.com/Tonghe-Zhang/abc-rigor)，我就差点把下面这次搬运记成了成功。
+另一次[桌面积木实验](/#ora-spatial-gap)里，Ora 把同一张图上的 8 道空间题全答对了。指令从「拿左边」换成「拿右边」，夹爪两次搬走的都是右边那块红积木。
+
+## 落点对了，瓶子倒了
+
+就连「放对了地方」也值得多看一眼。下面是一次独立的 [ABC 仿真](https://github.com/Tonghe-Zhang/abc-rigor)，只搬一个芥末瓶。
 
 > 想象你站在罐子的位置，面朝柠檬，把芥末瓶放到玻璃罐左边。
 
-这里的「罐子」可以指红色的饮料罐，也可以指另一边的食品罐头。分别站在这两处朝柠檬看，「左边」差了约 67°。我取了两个方向的正中间，选了个离玻璃罐 14 cm 的落点。[位置判分](https://github.com/Tonghe-Zhang/abc-rigor/blob/48701ce5a242f5ce9e86b107aa5a2bff4448f870/abc_sim/task_eval/put_relative.py#L200-L230)按两种理解各算一遍，都通过了。
+桌上有一罐饮料，还有一听罐头。仿真里特意选了一个落点，离玻璃罐 14 cm。从两个罐子的位置分别朝柠檬看，这个点都在玻璃罐左边。两次[位置检查](https://github.com/Tonghe-Zhang/abc-rigor/blob/48701ce5a242f5ce9e86b107aa5a2bff4448f870/abc_sim/task_eval/put_relative.py#L200-L230)都通过了。
 
 <figure>
   <div class="grid grid-cols-2 gap-2">
@@ -108,10 +108,10 @@ import GripperRelease from '@/components/embodied/GripperRelease.astro'
   <figcaption>同一次仿真，下降前和落稳后。布局种子为 <code>505967</code>。理想搬运器直接给物体施力，跳过抓取，保留重力和碰撞。</figcaption>
 </figure>
 
-可左图里，那个落点上早就摆着东西了。偏偏就是拿来判断「左边」的那罐饮料。芥末瓶倒了 90°，饮料罐也被挤出去 9.22 cm。
+看左图，芥末瓶正下方已经站着一罐饮料，偏偏就是用来判断「左边」的那一罐。等桌上静下来，芥末瓶倒了 90°，饮料罐被挤出去 9.22 cm。
 
-这次仿真跳过了抓取。要是下次做[跨芯片实测](/blog/embodied-chip-bench)能用上真夹爪，我想换个计时方法。从腕部相机第一次拍到瓶身倾斜开始计时，等手指停止张开再停表。
+这次仿真跳过了抓取，量不出夹爪多久能停住。下次做[跨芯片实测](/blog/embodied-chip-bench)，如果用上真夹爪，可以从腕部相机第一次拍到花瓶倾斜时开始计时。模型发出「停」的指令，秒表接着走。等手指停止张开，再停表。
 
-在耗时旁边，我想多填一列。**这段时间里，夹爪又张开了几毫米？**
+除了耗时，再量一量**这段时间里夹爪又张开了几毫米**。这几毫米能帮忙判断，哪些事等得及远处的模型拿主意，哪些得在手边处理。
 
-我想用这几毫米判断，哪些事可以等远处的通用模型拿主意，哪些得在手边就处理掉。手指还托着瓶子的时候，一句「等一下」就够了。再晚一点，就得想办法把它扶起来了。
+手指还托着花瓶时，停一下也许就够了。再晚一点，就得把它扶起来了。
