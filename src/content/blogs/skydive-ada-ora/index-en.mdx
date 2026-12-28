@@ -1,106 +1,115 @@
 ---
 title: "From Skydive to GPT-Ada, watch the empty hand"
-description: "An arm is already moving. How much can a new observation still change? Two Stop buttons, a tilted vase, and why I want to experiment with Ora."
+description: "The gripper has already started to open when the wrist camera catches the vase tipping. Is there still time to stop?"
 publishDate: 2026-12-27
 category: research
 tags:
   - embodied ai
   - vla
 language: en
+heroImage:
+  src: '../../../assets/covers/skydive-ada-ora.webp'
+  alt: 'One gripper holds a tilted green vase over a wooden table while the other brings its wrist camera level with the base.'
+  width: 1200
+  height: 675
+  color: '#659263'
 ---
 
-When I first saw people use Skydive to operate robot arms, I wondered how much work that left for those of us interested in vision-language-action models.
+import OraRecall from '@/components/embodied/OraRecall.astro'
+import GripperRelease from '@/components/embodied/GripperRelease.astro'
 
-Then I got to a line in the [Skydive4Real README](https://github.com/FreePolaris/Skydive4Real#connect-skydive) that the authors had taken the trouble to put in bold. There are two Stop buttons.
+When I benchmark inference on a robot arm, I usually stop the clock the moment the model produces an action.
 
-The one in the desktop client ends screen sharing. The arm may carry on with a command it has already received. The other button, on the robot console, requests a stop from the robot. The screen is still being shared.
+A line in bold in the [Skydive4Real instructions](https://github.com/FreePolaris/Skydive4Real#connect-skydive) got me wondering what happens after I stop my clock. The project lets [Skydive](https://openai.com/index/meet-skydive/) operate a robot arm by looking at a shared desktop and clicking the same buttons a person would. Two of those buttons say Stop.
 
-When I benchmark inference, I usually stop the clock as soon as I have the action. Reading this, I wanted to know how many centimetres the arm travels after I stop my clock.
-
-## A radish
+Click Stop in the desktop client and screen sharing ends. The arm may keep moving. Click Stop on the robot console and the robot gets a request to stop. Skydive can still see the desktop.
 
 <figure>
-  <img src="/media/papers/skydive-ur5e-real.gif" alt="A UR5e picks up a radish and puts it in a white tray, seen from the front and from the wrist." width="540" height="184" loading="lazy" />
-  <figcaption>From <a href="https://github.com/FreePolaris/Skydive4Real">Skydive4Real</a>, at 4× speed. A human or Skydive can operate this panel. The footage alone doesn't tell us who issued each command.</figcaption>
+  <img src="/media/papers/skydive-ur5e-real.gif" alt="Front and wrist views of a UR5e picking up a radish and placing it in a white tray." width="540" height="184" loading="lazy" />
+  <figcaption>Real hardware at 4× speed, from <a href="https://github.com/FreePolaris/Skydive4Real">Skydive4Real</a>. A person and the model can both use this panel. The clip alone doesn't tell us who made each click.</figcaption>
 </figure>
 
-A question I keep coming back to with clips like this is whether the model gets to use the robot's state.
+Say I'm a centimetre short of reaching the radish. I set the step size to 10 mm and click X+. The [local software](https://github.com/FreePolaris/Skydive4Real/blob/main/core/devices.py#L381-L496) reads the position and orientation of the gripper, works out how far to turn each joint and sends a stream of commands.
 
-Knowing the model takes screen pixels as input gets me surprisingly little here. The [page](https://github.com/FreePolaris/Skydive4Real/blob/main/web/index.html#L39-L80) shows two camera feeds alongside the XYZ coordinates of the tool, a relative rotation angle and the gripper opening. Some of the state is right there in the pixels. I'd hide the readouts and try again to see if the model actually uses them.
+If a general model can move things around with a mouse, how much work does that leave for those of us studying vision-language-action models (VLAs)? That was my first thought on seeing this panel.
 
-Consider [what happens after a click](https://github.com/FreePolaris/Skydive4Real/blob/main/core/devices.py#L381-L496). Suppose I set the step size to 10 mm and click to move along positive X. Local code reads the current pose, computes a target, calls the inverse kinematics solver and streams joint commands. That's quite a bit of work behind one button.
-
-This is where Skydive changed my mind a little. My first question about a new arm used to be whether I could reuse the old action space. Now there's a cheap experiment I'd like to run first. Put what the machine can do on a few buttons. Show the result next to them. How far can a model that already knows its way around a desktop get? If it can [see the screen while its actions are running](https://openai.com/index/meet-skydive/), it at least has a chance to notice it clicked once too often.
-
-How much of that last move it can still cancel is a separate experiment.
+The two Stop buttons brought me back to that centimetre. Suppose the arm has moved just 3 mm when the wrist camera shows the gripper is about to hit the tray. **Can it stop in the remaining 7 mm?**
 
 ## The empty hand
 
-In the [GPT-Ada demo with the 3D printer](https://openai.com/index/voyager/#robotics), watch the hand that isn't holding the vase.
+I've assumed the wrist camera has a clear view of the edge of the tray. What if it doesn't?
+
+It's worth replaying the [clip of GPT-Ada taking a vase out of a 3D printer](https://openai.com/index/voyager/#robotics) just to watch the hand that isn't holding the vase.
 
 <figure>
-  <img src="/media/papers/gpt-ada-vase.gif" alt="One arm takes a vase out of a 3D printer while the free wrist moves to get a side view." width="480" height="270" loading="lazy" />
-  <figcaption>Excerpt from <a href="https://openai.com/index/voyager/#robotics">OpenAI Voyager</a>. The 58-second video condenses about 73 minutes across four sessions, including connectivity interruptions. Its pacing tells us little about control frequency.</figcaption>
+  <img src="/media/papers/gpt-ada-vase.gif" alt="One gripper lifts a green vase out of the printer. The other hand raises its wrist camera to get a side view." width="480" height="270" loading="lazy" />
+  <figcaption>Excerpt from <a href="https://openai.com/index/voyager/#robotics">OpenAI Voyager</a>. The 58-second video condenses about 73 minutes across four sessions, including connectivity interruptions. Its pace tells us little about control frequency.</figcaption>
 </figure>
 
-The vase is tilted. The free hand comes up to get a side view with its wrist camera. The hand holding the vase straightens it.
+The vase is tilted. The empty hand comes up to get a side view with its wrist camera. Only then does the other hand straighten the vase.
 
-If I were collecting teleoperation data for this task, I'd probably put a camera beside the printer. The operator would have a good view, more attempts would succeed and we'd finish sooner. I could collect ten thousand successful trajectories this way and never once record the decision to move for a better look.
+If I were collecting demonstrations by teleoperation, I'd probably put a camera beside the printer on day one. The operator would get a clear view and we'd finish sooner.
 
-The few seconds I'd most naturally edit out of the collection procedure are precisely the ones I'd most like the robot to learn.
+With that camera in place, I could collect ten thousand successful demonstrations and never once see someone move a hand to get a better look. I'd have designed away the very few seconds that I most wanted the robot to learn.
 
-Active vision has a long history. Here's the part I'd find hard even with a beautiful demonstration in hand. **How much did that look buy us?**
+There's a comparison I'd like to add to the public demo. In both trials the free hand takes the same amount of time to move around the side. In one, the model sees the side view immediately. In the other, it gets the image only after it lets go. Does the wrist make that last small turn before release, and does it turn the right way? I'd include a few upright vases, too, to see whether the extra view prompts the robot to tip them over.
 
-I'd send the free hand around the side in both trials and spend the same amount of time doing it. In one trial I'd delay the new view until after the vase was down. Did the hand holding the vase turn a little further in the right direction before letting go? How often did the extra view prompt an unnecessary correction to an upright vase? The public demo leaves both questions open.
+## Will Ora remember that view?
 
-## Why I still want to work on Ora
+I'd try this with [Ora](https://ora-omni.github.io/), a model that takes camera views and instructions and generates about a sixth of a second of motion for both arms at a time.
 
-While writing [the post on action representations](/en/blog/embodied-action-paradigms-2026), I was sorely tempted to rank the approaches. I'd now want to settle which part of the job I expect a model to learn first.
+Reading about [how Ora handles memory](https://ora-omni.github.io/#approach), I realised I could give it the same side view at the same instant in two trials and still change what it could look back at by the time it let go.
 
-I think [Ora](https://ora-omni.github.io/) is a transitional design. It keeps Qwen3.5-9B's conversation format and adds 4,096 action codes to the vocabulary. Five codes jointly decode into five steps of bimanual motion. At 30 Hz that buys about a sixth of a second. Swap the gripper and the meaning of “straighten the vase” carries over. Whether the trajectory decoded from those five codes will still work is an open question.
+An ordinary frame leaves the full-attention cache when the next step arrives. If Ora sees that frame and writes “The vase tilts left”, **the sentence and the image both stay until the end of the episode**.
 
-I'd like more of the experience to travel with us when we change robots. Two different hands could each try “bring the lower edge of the base into contact with the table, then gently roll the vase upright.” Each can learn its own joint movements. The catch is that the instant the edge makes contact, the motion may already need adjusting. A model that gets its next look once the whole manoeuvre is over can have perfectly good advice and still give it too late.
+Now suppose I disable that reasoning turn and a vase the robot used to set down neatly falls over. Did the robot need the word “left”, or did it need another look at the photo just before letting go?
 
-If I wanted to study the vase today, though, I'd start with Ora. The reason lies in [what it remembers](https://ora-omni.github.io/#approach).
+I haven't run this experiment yet. I'd replay the same observation history up to the instant the free wrist gets a side view, then branch into four trials.
 
-Routine camera observations and actions leave the full-attention KV cache at the next step. They still update the linear-attention layers' recurrent state. When Ora decides to reason, the words **and the observation that prompted them** stay in full attention for the rest of the episode.
+<OraRecall lang="en" />
 
-Suppose Ora gets a side view, writes “the base is leaning left” and sets the vase down neatly ten seconds later. I disable that reasoning turn, run the episode again and it fails. Did the model miss a useful thought? I also changed whether it could look straight back at the side view ten seconds later.
+<details>
+  <summary class="cursor-pointer font-medium">How would I separate the image and the words in Ora?</summary>
 
-I'd keep the image and [substitute a description](https://github.com/amazon-far/Ora/blob/main/serving/sglang/serve.py#L677-L696) with the same token count and no directional information. Then I'd keep the original words and let the side view expire from full attention like an ordinary frame. I'd try all four combinations, branching from the same history at the decision point. I haven't run this experiment. It requires modifying the cache policy. It would help separate the value of that sentence from the value of being able to revisit the image.
+  [The existing code](https://github.com/amazon-far/Ora/blob/main/serving/sglang/serve.py#L677-L696) lets me supply text along with an observation. I'd use the tokenizer to check that the two sentences have the same token count. Keeping the text while evicting just the image would require a change to the cache logic.
 
-Given a collection budget, I'd spend it on variations of that moment. Sometimes the first view suffices. Sometimes the wrist has to move. Sometimes the person who just said “a little to the left” changes their mind. I'd keep a few attempts where following the advice made things worse. One detail I like in [Ora's training setup](https://ora-omni.github.io/#data) is that operator errors stay in context even though their actions are masked out of the loss. To learn how to recover, it helps to see what went wrong.
+  Eviction has its limits. The model can no longer look up that frame directly in full attention, but the frame may still influence the state of the linear-attention layers.
+</details>
 
-## The 145 episodes that changed
+While writing [the last post on action representations](/en/blog/embodied-action-paradigms-2026), I kept wondering what would transfer to a different arm. Ora adds 4,096 action codes to Qwen3.5-9B. Five codes together decode into five steps of bimanual motion at 30 Hz. The same codes might give me a poor grip with a different gripper. What I'd like to carry over is the judgement that the base is hidden and a side view would help.
 
-[When Reasoning Helps Action](https://arxiv.org/html/2610.00601v1#S5.SS2) has an experiment I'd like to repeat on Ora. I kept [a reading note in the paper library](/en/blog/paper#paper-when-reasoning-helps-action).
+## What did the fingers do next?
 
-The authors steer DeepThinkVLA's reasoning with TRUST. Accuracy on statements about the state of the grasp rises from 69.3% to 90.2%. For statements about which action to take, it rises from 68.8% to 85.9%. Across 1,509 LIBERO-Plus episodes, task success goes from 78.86% to 78.26%, a statistically insignificant change.
+How much would I miss if I only recorded whether the vase fell? In [When Reasoning Helps Action](https://arxiv.org/html/2610.00601v1#S5.SS2), the authors tried something more precise with a different model, DeepThinkVLA. They found each moment when the model said it would let go and checked what the fingers did next.
 
-Now pair up the two outcomes of each episode.
+<GripperRelease lang="en" />
 
-**Sixty-eight failures turned into successes. Seventy-seven successes turned into failures.**
+The orange segment caught my eye. After the model said it would release, the fingers closed more often than they opened.
 
-A note to myself saying “editing the reasoning didn't help” would lose all 145 of those episodes. The flips alone can't tell me whether the words that got corrected were responsible either. I like the check in Figure 5. Find the moments when the model says it intends to release something. In the next chunk of motion, which way did the fingers actually move?
+The authors also used TRUST to steer DeepThinkVLA towards more accurate reasoning. Its accuracy in describing whether the gripper was holding something rose from 69.3% to 90.2%. Over 1,509 LIBERO-Plus episodes, task success went from 78.86% to 78.26%. The difference wasn't statistically significant.
 
-In the same paper, with the driving policy Alpamayo 1.5, the collision rate fell from 15.33% to 10.67% on 300 challenging simulated scenarios selected on baseline performance. Even within one paper it's hard to give a single verdict on chain-of-thought. I'd be especially wary of carrying the DeepThinkVLA result over to Ora.
+Pair up the outcomes for each episode and 145 of them changed. **68 failures became successes and 77 successes became failures.** The net difference was just nine.
+
+[The study](/en/blog/paper#paper-when-reasoning-helps-action) didn't test Ora. I'd borrow the authors' way of checking actions. For every “tilts left” I'd line up the side view that triggered it, the direction the wrist turned next and a record of whether the vase stayed upright.
 
 ## Right place, fallen bottle
 
-I tried a much smaller example in [ABC](https://github.com/Tonghe-Zhang/abc-rigor) recently.
+I nearly counted the following [ABC simulation](https://github.com/Tonghe-Zhang/abc-rigor) as a success the other day.
 
 > Imagine standing at the can, facing the lemon. Put the mustard bottle to the left of the jar.
 
-There's a drinks can and a tin of food. In this layout, the two possible directions for “left” differ by about 67°. I wondered if I could get away with splitting the difference. Was there a spot that would count as left from either viewpoint?
+“The can” could mean the red drinks can or the tin of food on the other side. The two possible directions for “left” differed by about 67°. I split the difference and picked a spot 14 cm from the jar. I ran the [position check](https://github.com/Tonghe-Zhang/abc-rigor/blob/48701ce5a242f5ce9e86b107aa5a2bff4448f870/abc_sim/task_eval/put_relative.py#L200-L230) under both interpretations. Both passed.
 
-There was. Fourteen centimetres from the jar, on the angle bisector. I ran the [position check](https://github.com/Tonghe-Zhang/abc-rigor/blob/48701ce5a242f5ce9e86b107aa5a2bff4448f870/abc_sim/task_eval/put_relative.py#L200-L230) under each interpretation. Both passed.
+<figure>
+  <div class="grid grid-cols-2 gap-2">
+    <img src="/media/skydive-ada-ora/abc-505967-before.webp" alt="The yellow mustard bottle hovers above its target. A red drinks can already occupies the spot below." width="1176" height="816" loading="lazy" />
+    <img src="/media/skydive-ada-ora/abc-505967-after.webp" alt="The mustard bottle lies on its side to the left of the glass jar. The red can has toppled and shifted behind the jar." width="1176" height="816" loading="lazy" />
+  </div>
+  <figcaption>Before lowering the bottle and after the objects settled, from the same simulation with layout seed <code>505967</code>. An idealised mover applied forces directly to the bottle, skipping the grasp but keeping gravity and collisions.</figcaption>
+</figure>
 
-Then I checked the physics log. The mustard bottle was lying flat on its side, tilted a full 90 degrees. Another object had been pushed more than nine centimetres.
+Look at the spot in the first frame. It was already occupied by the very can I'd used to work out which way was left. The mustard bottle tipped a full 90° and the drinks can moved 9.22 cm.
 
-This was layout seed `505967`, with an idealised mover applying forces to the object in simulation. It skips grasping and keeps gravity and collisions. It tells us nothing about Ora's success rate. I'd spent all that effort working out whose left was meant and forgotten to ask whether the bottle would still be standing.
+This simulation left out the gripper. With a real one, I'd bring my stopwatch back for the next [cross-chip benchmark](/en/blog/embodied-chip-bench). I'd start it at the first wrist frame that shows the bottle tipping and stop it when the fingers stop opening. Alongside the elapsed time I'd record one more number. **How many millimetres further did the gripper open?**
 
-I suspect some roboticists will spend a lot of time designing buttons for general models, much like the ones Skydive clicks. The buttons might never appear on a screen. Give a model `open_gripper()` and it gets to choose when to release. Give it “open halfway and pause if the bottle follows the fingers” and the local controller has also inherited the job of detecting that motion. Would the same test work on a piece of cloth? I'd like to use models like Ora to learn the actions that take one sentence to describe and an ever-growing list of exceptions to implement.
-
-Next time I [benchmark inference across chips](/en/blog/embodied-chip-bench), I'd like to put another column next to latency. With a real gripper, from the first wrist frame that shows the bottle tipping to the instant the fingers stop opening, how many more millimetres did they travel?
-
-I'd use those millimetres to help decide which judgements can go to a remote general model and which need to stay close to the hand. “Wait” is useful while the fingers still support the bottle. Once it's lying on the table, there's a new task to figure out. How do we pick it back up?
+I'd use those millimetres to decide which judgements can wait for a remote model and which need to be made close to the hand. While the fingers still support the bottle, “wait” might be enough. A little later, the job is to pick it back up.

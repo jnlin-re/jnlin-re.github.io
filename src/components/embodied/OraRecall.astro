@@ -1,0 +1,45 @@
+---
+interface Props {
+  lang: 'zh' | 'en'
+}
+
+const en = Astro.props.lang === 'en'
+const views = en ? ['Side view kept', 'Side view evicted'] : ['保留侧视图', '移出侧视图']
+const texts = en
+  ? ['“The vase tilts left”', 'Neutral text of the same length']
+  : ['“花瓶往左歪了”', '等长的无方向描述']
+---
+
+<figure class="not-prose my-7" aria-label={en ? 'Proposed memory experiment' : '设想中的记忆对照实验'}>
+  <div class="grid grid-cols-2 gap-2 text-center text-sm leading-5">
+    {views.map((view) => <div class="py-1 font-medium">{view}</div>)}
+    {texts.map((message) => views.map((view, column) => (
+      <div class="flex flex-col items-center gap-2 rounded-xl bg-muted/60 px-2 py-3">
+        <span class="sr-only">{view}</span>
+        <svg viewBox="0 0 86 56" width="86" height="56" fill="none" aria-hidden="true">
+          <rect x="1" y="1" width="84" height="54" rx="6" stroke="currentColor"
+            stroke-opacity=".4" stroke-dasharray={column ? '4 4' : undefined} />
+          {column === 0 ? (
+            <>
+              <path d="M10 45H76" stroke="currentColor" opacity=".4" />
+              <g transform="rotate(-16 45 41)" stroke-linejoin="round">
+                <path d="M38 9H52C48 23 61 24 58 36Q57 40 54 43H36Q30 36 33 29C36 22 42 20 38 9Z"
+                  fill="#9ac9a5" stroke="#376d59" stroke-width="1.6" />
+                <path d="M43 11C48 25 32 27 40 42M48 11C47 23 62 27 50 42"
+                  stroke="#eff6d9" stroke-width="1.5" />
+              </g>
+            </>
+          ) : (
+            <path d="M33 28H53" stroke="currentColor" stroke-width="2" stroke-linecap="round" opacity=".4" />
+          )}
+        </svg>
+        <span>{message}</span>
+      </div>
+    )))}
+  </div>
+  <figcaption class="mt-3 text-sm leading-relaxed text-muted-foreground">
+    {en
+      ? 'Proposed experiment. Each row varies access to the image. Each column varies whether the text gives a direction.'
+      : '实验设想。横向对比只改变能否回看侧视图，纵向对比只改变文字是否说明倾斜方向。'}
+  </figcaption>
+</figure>

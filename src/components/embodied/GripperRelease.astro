@@ -1,0 +1,35 @@
+---
+interface Props {
+  lang: 'zh' | 'en'
+}
+
+const en = Astro.props.lang === 'en'
+const motions = [
+  { name: en ? 'Opened' : '张开', share: 8.7, color: 'bg-emerald-600 dark:bg-emerald-400' },
+  { name: en ? 'Closed' : '合拢', share: 23.7, color: 'bg-amber-600 dark:bg-amber-400' },
+  { name: en ? 'Within 2 mm' : '变化不超过 2 mm', share: 67.6, color: 'bg-slate-400' }
+]
+---
+
+<figure class="not-prose my-7 text-sm leading-relaxed">
+  <div class="font-medium">
+    {en ? 'When DeepThinkVLA said it would release, what did the gripper do?' : 'DeepThinkVLA 说要松手后，夹爪怎么动了？'}
+  </div>
+  <div class="my-3 flex h-5 gap-px overflow-hidden rounded" aria-hidden="true">
+    {motions.map(({ share, color }) => <div style={{ flex: share }} class={color}></div>)}
+  </div>
+  <ul class="flex flex-wrap gap-x-5 gap-y-1">
+    {motions.map(({ name, share, color }) => (
+      <li class="flex items-center gap-1.5">
+        <span class:list={['size-2.5 rounded-sm', color]} aria-hidden="true"></span>
+        {name} <strong class="font-medium tabular-nums">{share}%</strong>
+      </li>
+    ))}
+  </ul>
+  <figcaption class="mt-3 text-muted-foreground">
+    {en ? 'The next action chunk under the original policy. Changes of 2 mm or less count as no detectable motion. ' : '取原策略说要松手后的下一段动作。开合幅度不超过 2 mm 的都归入灰色。'}
+    <a class="underline underline-offset-2" href="https://arxiv.org/html/2610.00601v1#S5.F5">
+      {en ? 'See Figure 5' : '见论文图 5'}
+    </a>
+  </figcaption>
+</figure>
