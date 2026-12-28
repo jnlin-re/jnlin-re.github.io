@@ -2,6 +2,7 @@
 import { Image } from 'astro:assets'
 import { Icon } from '@/components/user'
 import OraCubeTrial from '@/components/embodied/OraCubeTrial.astro'
+import oraCover from '@/assets/covers/ora-spatial-action-gap.webp'
 import pi1Cover from '@/assets/covers/pi1-horizon.webp'
 
 interface Props {
@@ -280,20 +281,34 @@ const gapReferences = [
   data-ora-vignette
   class='group/vignette min-w-0 scroll-mt-24 rounded-2xl border border-border bg-card shadow-sm hover:border-primary/35 open:border-primary/40'
 >
-  <summary class='flex cursor-pointer list-none flex-col gap-2 p-4 sm:p-5 [&::-webkit-details-marker]:hidden'>
-    <span class='flex items-center gap-2 text-xs text-muted-foreground'>
-      <span class='font-medium text-primary'>{isEn ? 'Lab note' : '实验小记'}</span>
-      <time datetime='2026-12-28'>2026.12.28</time>
-      <span class='ml-auto group-open/vignette:hidden'>{isEn ? 'See both runs ↓' : '看两次抓放 ↓'}</span>
-      <span class='ml-auto hidden group-open/vignette:inline'>{isEn ? 'Close ↑' : '收起 ↑'}</span>
-    </span>
-    <span class='text-base font-semibold leading-snug text-foreground sm:text-lg'>
-      {isEn ? 'Ora got all eight answers right and picked the wrong cube' : '八道题全答对了，Ora 还是拿错了积木'}
-    </span>
-    <span class='text-sm leading-relaxed text-muted-foreground'>
-      {isEn
-        ? 'Two red cubes sat on the table. Ora was asked to move the left one, then, after a reset, the right one. Both times the cube on the right ended up on the green pad.'
-        : '桌上有两块红积木。先让 Ora 拿左边的，摆回原位，再让它拿右边的。两次放上绿垫的都是右边那块。'}
+  <summary class='flex cursor-pointer list-none flex-col gap-3 p-4 sm:p-5 lg:flex-row lg:items-center lg:gap-5 [&::-webkit-details-marker]:hidden'>
+    <Image
+      src={oraCover}
+      alt={isEn
+        ? 'A white ring marks the left red cube, but the gripper lifts the one on the right. The green pad between them is empty.'
+        : '白圈标着左边的红积木，夹爪却提起了右边那块，中间的绿垫还空着。'}
+      width={1200}
+      height={675}
+      widths={[320, 640, 960, 1200]}
+      sizes='(min-width: 1024px) 260px, (min-width: 768px) 560px, calc(100vw - 4rem)'
+      class='aspect-[5/2] h-auto w-full rounded-xl object-cover lg:aspect-video lg:w-[38%] lg:shrink-0'
+      loading='lazy'
+    />
+    <span class='flex min-w-0 flex-col gap-2'>
+      <span class='flex items-center gap-2 text-xs text-muted-foreground'>
+        <span class='font-medium text-primary'>{isEn ? 'Lab note' : '实验小记'}</span>
+        <time datetime='2026-12-28'>2026.12.28</time>
+        <span class='ml-auto group-open/vignette:hidden'>{isEn ? 'See both runs ↓' : '看两次抓放 ↓'}</span>
+        <span class='ml-auto hidden group-open/vignette:inline'>{isEn ? 'Close ↑' : '收起 ↑'}</span>
+      </span>
+      <span class='text-base font-semibold leading-snug text-foreground sm:text-lg'>
+        {isEn ? 'Ora got all eight answers right and picked the wrong cube' : '八道题全答对了，Ora 还是拿错了积木'}
+      </span>
+      <span class='text-sm leading-relaxed text-muted-foreground'>
+        {isEn
+          ? 'Two red cubes sat on the table. Ora was asked to move the left one, then, after a reset, the right one. Both times the cube on the right ended up on the green pad.'
+          : '桌上有两块红积木。先让 Ora 拿左边的，摆回原位，再让它拿右边的。两次放上绿垫的都是右边那块。'}
+      </span>
     </span>
   </summary>
 
