@@ -1,0 +1,133 @@
+---
+title: "Eight right answers, one wrong red cube"
+description: "After fine-tuning, Ora got three more spatial questions right and completed one more pick-and-place trial. The gains came on entirely different tables."
+publishDate: 2026-12-28
+category: research
+tags:
+  - embodied ai
+  - vla
+language: en
+heroImage:
+  src: '../../../assets/covers/ora-spatial-action-gap.webp'
+  alt: 'Cover illustration. The notebook circles the left cube while the gripper hovers over the red cube on the right.'
+  width: 1200
+  height: 675
+  color: '#b35438'
+---
+
+import OraCubeTrial from '@/components/embodied/OraCubeTrial.astro'
+
+I asked [Ora](https://github.com/amazon-far/Ora) to put the red cube on the left onto the green pad.
+
+It picked up the one on the right, put it down on the pad, let go and declared the job done. The [ABC simulator](https://github.com/Tonghe-Zhang/abc-rigor) agreed. Its original task accepted either red cube. I was the one who had added “on the left”.
+
+I reset the table and asked for the one on the right. It moved the same cube again.
+
+<OraCubeTrial lang="en" />
+
+From those two runs I'd have guessed Ora had trouble telling left from right. Yet when I gave the original model the same overhead image in a separate multiple-choice test, it got all eight questions right. It picked the centre of the left cube and knew which cube was higher in the image, even with the choices in reverse order.
+
+The two tests ran separately. During manipulation the policy got the instruction, camera views and robot state. It never saw a list of choices or the coordinates it had picked in the quiz.
+
+## Which answer helped with the extra pick?
+
+In [the last note](/en/blog/skydive-ada-ora) I wondered whether a gripper could stop opening in time after the camera caught a vase tipping. This time I wanted to go back a step. With both cubes still on the table, would changing one word make the hand switch targets?
+
+I held out 24 layouts. Each had eight questions about coordinates and relative positions. A question counted only if the model got it right in both option orders. I then ran two opposing instructions from the same initial state. Once all queued actions had finished, I checked that the native task passed and the only cube fully on the pad was the one I had asked for.
+
+I fine-tuned Ora on manipulation demonstrations and spatial questions. On some vertical questions I mixed in Qwen's answers. I also paired both red and blue cubes with both axes of instruction. I had picked this combination, S1P1, for the main comparison with the original policy before seeing the results.
+
+The tabletop score went from **184/192 to 187/192**. Successful placements of the requested cube went from **45/48 to 46/48**. To find the answer that might have helped with that extra pick, I joined the two sets of results by scene. Here are all four tables where either score changed.
+
+| Scene | Questions right (of 8) | Successful placements (of 2) |
+| --- | ---: | ---: |
+| 9661 | **5 → 6** | 2 → 2 |
+| 9690 | **7 → 8** | 2 → 2 |
+| 10771 | **6 → 7** | 2 → 2 |
+| 10621 | 8 → 8 | **1 → 2** |
+
+The original policy had already made all six placements on the three tables where its answers improved. The extra successful pick was the blue cube on the right in scene 10621. The quiz score there had been perfect all along.
+
+In fact, **every failed run of the original policy came on a table where it scored eight out of eight.** There was the red cube at the top of this post and the blue one in 10621. In the third case it lifted the correct cube first, but the pad was empty at the end.
+
+How hard was the quiz, though? The original model already had perfect scores on 19 of the 24 tables and only three failed placements to fix. With so little room to improve on either test, the lack of overlap tells me very little about how much spatial reasoning matters for manipulation.
+
+The difference in success rates was +2.08 percentage points, with a paired 95% bootstrap interval of 0 to +6.25 points, resampling whole layouts. I can't tell from that one extra success whether the gain would hold up on a fresh set of tables.
+
+## What if we practise both instructions on the same table?
+
+I trained two more versions. D0 practised the same instruction twice on each starting image. D1 practised each of two opposing instructions once, each paired with a trajectory I'd verified could move the requested cube in simulation. Both versions drew from the same original motions and got the same questions at every update.
+
+D0 and D1 each lifted the right object first in 46 runs. From that total alone I'd have thought they'd made the same choices.
+
+In scene 9300, D1 fixed the request for the cube on the right. In scene 9511, D0 got the requested blue cube directly over the green pad, but the simulator still hadn't registered a release at the action limit. D1 never lifted any cube as much as 2 cm.
+
+One run fell short at release. The other never got a cube high enough to count as a lift. Both scored zero.
+
+D0 finished at 45/48 and D1 at 46/48. The one extra question D1 got right was elsewhere again, back in scene 9690.
+
+Finding a usable demonstration for the second instruction took some work. Replaying joint angles from a different layout can easily leave the gripper closing on air. [CRAFT](https://arxiv.org/html/2610.00524v1#S3.F2) takes the skill representation for a changed instruction and pairs it with the robot state from an existing demonstration of that skill. The action target comes from that same demonstration, so it fits the state the robot starts from.
+
+## What I hoped Qwen could teach Ora
+
+Qwen3.5-9B got 107 more questions about vertical relations right than the original Ora on indoor scenes from [EmbSpatial-Bench](https://aclanthology.org/2024.acl-short.33/). That was why I chose it as a teacher.
+
+Then I went back to the training set. Of the 176 relevant tabletop questions, Qwen got 145 right and Ora got 168. **Only six were questions Qwen got right and Ora missed.**
+
+On the table the cubes are equally tall. “Higher” asks which centre is nearer the top of the overhead image. The indoor scenes change the viewpoint, objects and background. The benchmark [uses the relative positions of object boxes in the image](https://aclanthology.org/2024.acl-short.33.pdf#page=2) to label above and under. Neither score directly measures height above the floor.
+
+On the full 3,640 questions, Ora got 2,707 right and S1P1 got 2,698. Vertical relations went from 794 to 792. On near and far, S1P1's 818 was still ahead of Qwen's 794 and slightly behind Ora's 823. **S1P1's three extra correct answers on the tabletop quiz didn't carry over to the overall indoor score.**
+
+<details>
+  <summary class="cursor-pointer font-medium">All eight results, training settings and per-scene records</summary>
+
+  Entries count correct answers or successes. Qwen took only the quizzes. Vertical and depth are subsets of the indoor benchmark, which also has 1,236 horizontal questions. All eight runs returned parseable answers throughout.
+
+  | Model | Table /192 | Indoor /3640 | Vertical /1198 | Depth /1206 |
+  | --- | ---: | ---: | ---: | ---: |
+  | Qwen3.5-9B | 162 | 2808 | 901 | 794 |
+  | Ora | 184 | 2707 | 794 | 823 |
+  | S0P0 | 185 | 2698 | 789 | 817 |
+  | S1P0 | 187 | 2698 | 789 | 821 |
+  | S0P1 | 186 | 2699 | 789 | 818 |
+  | **S1P1** | **187** | **2698** | **792** | **818** |
+  | D0 | 185 | 2701 | 791 | 820 |
+  | D1 | 186 | 2702 | 789 | 823 |
+
+  | Policy | First lift /48 | Strict /48 | Both commands /24 | Stopped and succeeded /48 |
+  | --- | ---: | ---: | ---: | ---: |
+  | Ora | 46 | 45 | 21 | 17 |
+  | S0P0 | 46 | 46 | 22 | 21 |
+  | S1P0 | 47 | 47 | 23 | 16 |
+  | S0P1 | 47 | 46 | 22 | 21 |
+  | **S1P1** | **47** | **46** | **22** | **18** |
+  | D0 | 46 | 45 | 21 | 17 |
+  | D1 | 46 | 46 | 22 | 17 |
+
+  All six variants froze Ora-BF16 and trained rank-8 LoRA adapters in the language layers. Each used the same 11 original simulation demonstrations, 44 updates, 1,596 action chunks and 704 question presentations. I used one training seed per variant.
+
+  S0 used geometric labels. S1 mixed those labels equally with Qwen's option probabilities on eligible vertical questions that Qwen answered correctly in both orders. P0 paired red with the vertical axis and blue with the horizontal axis. P1 covered all four combinations. D0 and D1 used geometric labels and 22 starting views each.
+
+  A lift required at least 2 cm of elevation for at least 80 ms. I counted successful placements at the 64-chunk limit even if the policy hadn't stopped on its own. Both Ora and S1P1 passed the native task, which accepted either cube of the right colour, in 47 runs. All seven policies also passed the 12 separate runs without a directional constraint.
+
+  I resampled the two commands for a layout together. For S1P1 versus Ora, the 95% interval on the tabletop accuracy difference was 0 to +3.13 percentage points. A two-sided sign-flip test gave p = 0.25. For strict placement, p = 1 for both S1P1 versus Ora and D1 versus D0. I joined the per-scene outcomes after seeing the aggregate results.
+
+  [Download the per-scene CSV](/media/ora-spatial-action-gap/by-scene.csv). Each row covers one model on one layout. The point questions ask for coordinates and the cross questions ask for the selected cube's position on the other axis. The two commands are a and b. first_lift identifies the first cube lifted, and on_pad identifies the cube whose footprint ended up inside the pad. Both use starting positions. native_ok includes the release check, and strict_ok also requires the requested cube.
+
+</details>
+
+## What if I marked the requested cube?
+
+Looking back at 10290, I'd like to put a small dot on the image. A few papers helped me decide what to test.
+
+In [Encoded but Not in Control](https://arxiv.org/html/2610.06235v1#S5.F3) the authors kept the scene fixed and changed the instruction to request another reachable object. They could decode the new target from model representations, yet the robot often picked the original object. My quiz tells me what Ora can answer separately. To find out whether target identity is still available when the hand moves, I'd need to inspect the model during action generation.
+
+[BEHAVIOR-Spatial](https://arxiv.org/html/2610.34051v2#S5.T4) actually put a dot on the image. The simulator supplied the correct location during both training and evaluation. With the layout fixed and the requested target changed, strict success rose from 10.0% to 24.9%. The simulator was doing the localisation for that result.
+
+[Tsai and colleagues](https://arxiv.org/html/2606.27663v2#S3.F2) used depth to lift the point into 3D, subtracted the current gripper position and passed the displacement straight to the action head. Ora uses discrete action codes, so I'd have to work out where to feed that signal in.
+
+I'd start with a smaller experiment on fresh layouts. Train a policy that has seen markers. Keep the instruction “take the left one” fixed and run it with no dot, a dot on the left cube, then a deliberately misplaced dot on the right. For a fourth run, let the model place its own dot. Each time, record the first cube lifted and the one that ends up on the pad.
+
+If the hand follows the dot wherever it goes, I'd check how the dot gets chosen. If the robot lifts the right object and the pad still ends up empty, I'd look at what the hand does just before release.
+
+I haven't run this dot experiment yet. I also have 32 layouts ready with four cubes of the same colour, asking for the second from either end along the horizontal or vertical axis. This entry covers the two-target runs.

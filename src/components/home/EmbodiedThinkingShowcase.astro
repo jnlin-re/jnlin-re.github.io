@@ -1,6 +1,7 @@
 ---
 import { Image } from 'astro:assets'
 import { Icon } from '@/components/user'
+import oraCover from '@/assets/covers/ora-spatial-action-gap.webp'
 import pi1Cover from '@/assets/covers/pi1-horizon.webp'
 
 interface Props {
@@ -63,6 +64,32 @@ const pillars = [
   }
 ]
 ---
+
+<a
+  href={isEn ? '/en/blog/ora-spatial-action-gap' : '/blog/ora-spatial-action-gap'}
+  class='group flex items-center gap-3 rounded-xl border border-border bg-card p-3 transition-colors hover:border-primary/40 sm:gap-4'
+>
+  <Image
+    src={oraCover}
+    width={384}
+    height={216}
+    alt=''
+    class='w-1/3 max-w-44 shrink-0 rounded-lg'
+  />
+  <div class='flex flex-col gap-1'>
+    <span class='text-xs text-muted-foreground'>
+      {isEn ? 'Ora experiment' : '实验记录'} · <time datetime='2026-12-28'>2026.12.28</time>
+    </span>
+    <h3 class='font-semibold leading-snug group-hover:text-primary'>
+      {isEn ? 'Eight right answers, one wrong red cube' : 'Ora 答对了八道空间题，还是拿错了红积木'} →
+    </h3>
+    <p class='hidden text-sm text-muted-foreground sm:block'>
+      {isEn
+        ? 'Three more correct answers and one more successful pick, on different tables.'
+        : '多答对的三道题，和多抓对的那一块，发生在不同的桌子上。'}
+    </p>
+  </div>
+</a>
 
 <div
   class='group/note relative overflow-hidden rounded-2xl border border-border bg-card shadow-sm transition-all duration-300 hover:border-primary/40 hover:shadow-md'
