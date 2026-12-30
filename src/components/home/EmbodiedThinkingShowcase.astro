@@ -259,6 +259,12 @@ const gapReferences = [
           {isEn ? 'Robot action representations →' : '机器人的动作表示 →'}
         </a>
         <a
+          href={isEn ? '/en/blog/ora-target-binding' : '/blog/ora-target-binding'}
+          class='inline-flex items-center gap-1 rounded-lg border border-primary/35 bg-primary/10 px-2.5 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/20'
+        >
+          {isEn ? 'Ora · Which blue cube? →' : 'Ora 实验复盘 · 到底是哪块蓝积木？→'}
+        </a>
+        <a
           href={isEn ? '/en/blog/skydive-ada-ora' : '/blog/skydive-ada-ora'}
           class='inline-flex items-center gap-1 rounded-lg border border-primary/35 bg-primary/10 px-2.5 py-1.5 text-xs font-medium text-primary transition-colors hover:bg-primary/20'
         >
@@ -314,6 +320,10 @@ const gapReferences = [
 
   <div class='flex min-w-0 flex-col gap-4 border-t border-border/70 p-4 text-sm leading-relaxed sm:p-5'>
     <OraCubeTrial lang={lang} />
+
+    <a href={isEn ? '/en/blog/ora-target-binding' : '/blog/ora-target-binding'} class='font-medium text-primary underline underline-offset-4'>
+      {isEn ? 'Follow-up · Four matching cubes, four instructions and 44 layouts →' : '后续实验 · 四块同色积木、四句话和 44 种摆法 →'}
+    </a>
 
     <p>
       {isEn

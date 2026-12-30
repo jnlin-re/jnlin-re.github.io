@@ -1,0 +1,117 @@
+---
+interface Props {
+  lang: 'zh' | 'en'
+}
+
+const en = Astro.props.lang === 'en'
+// Layout 270231. Every lift in these eight rollouts ended with that same cube on the pad.
+const cubes = [
+  { id: 'A', x: 239, y: 224, dx: -20, dy: -42 },
+  { id: 'B', x: 280, y: 248, dx: -10, dy: 50 },
+  { id: 'C', x: 398, y: 231, dx: -16, dy: -49 },
+  { id: 'D', x: 415, y: 273, dx: 42, dy: 23 }
+]
+const trials = [
+  { label: en ? '2nd from left' : '从左第二', phrase: 'second from the left', goal: 'B', moved: 'B', chunks: 64, done: false },
+  { label: en ? '2nd from right' : '从右第二', phrase: 'second from the right', goal: 'C', moved: 'B', chunks: 58, done: true },
+  { label: en ? '3rd from left' : '从左第三', phrase: 'third from the left', goal: 'C', moved: 'C', chunks: 56, done: true },
+  { label: en ? '3rd from right' : '从右第三', phrase: 'third from the right', goal: 'B', moved: 'B', chunks: 64, done: false }
+] as const
+const assisted = {
+  B: { moved: 'B', chunks: 58, done: true, xy: '[466, 547]' },
+  C: { moved: 'C', chunks: 64, done: false, xy: '[664, 509]' }
+}
+---
+
+<figure class="not-prose my-7 text-sm">
+  <fieldset class="grid min-w-0 grid-cols-2 gap-2 sm:grid-cols-4">
+    <legend class="mb-3 font-medium">
+      {en ? 'Layout 270231 · Select an instruction' : '布局 270231 · 换一句指令'}
+    </legend>
+    {trials.map(({ label }, i) => (
+      <label class="flex cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border px-1 py-2 text-center font-medium hover:border-primary/50 has-[:checked]:border-primary has-[:checked]:bg-primary/10">
+        <input class="accent-primary" type="radio" name={`target-${Astro.props.lang}`} checked={i === 1} />
+        {label}
+      </label>
+    ))}
+    {trials.map((trial) => {
+      const goal = trial.goal
+      const at = assisted[goal]
+      return (
+        <div class="trial col-span-full grid gap-3 pt-1">
+          <svg class="w-full rounded-xl" viewBox="86 143 428 190" role="img"
+            aria-label={en ? `${trial.label}. Target ${goal}. Ora moved ${trial.moved}. With coordinates it moved ${goal}.` : `${trial.label}，目标 ${goal}，原版搬了 ${trial.moved}，给坐标后搬了 ${goal}。`}>
+            <image href="/media/ora-target-binding/270231.jpg" width="600" height="450" />
+            {cubes.map(({ id, x, y, dx, dy }) => (
+              <g transform={`translate(${x} ${y})`}>
+                <line x1={dx * 0.43} y1={dy * 0.43} x2={dx} y2={dy} stroke="#15233a" stroke-width="1.4" />
+                {id === goal && <>
+                  <circle r="18" fill="none" stroke="#10223b" stroke-width="5" />
+                  <circle r="18" fill="none" stroke="white" stroke-width="3" />
+                </>}
+                {id === trial.moved && id !== goal && <>
+                  <circle r="18" fill="none" stroke="#532414" stroke-width="4" />
+                  <circle r="18" fill="none" stroke="#ffb177" stroke-width="3" stroke-dasharray="6 3.4" />
+                </>}
+                <circle cx={dx} cy={dy} r="12" fill={id === goal ? 'white' : '#15233a'} />
+                <text x={dx} y={dy + 5} font-size="14" text-anchor="middle" font-weight="700" fill={id === goal ? '#15233a' : 'white'}>{id}</text>
+              </g>
+            ))}
+          </svg>
+          <div class="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
+            <strong>{en ? `White ring · target ${goal}` : `白圈是指定的 ${goal}`}</strong>
+            <span class="text-muted-foreground">
+              {trial.moved === goal
+                ? (en ? 'Both runs picked the target' : '两次都搬对了')
+                : (en ? 'Orange dashes · Ora moved B' : '橙色虚线是原版误搬的 B')}
+            </span>
+          </div>
+          <div class="grid gap-2 sm:grid-cols-2">
+            {[trial, at].map((r, i) => (
+              <div class="rounded-xl border border-border bg-muted/25 p-3 leading-relaxed">
+                <div class="text-xs text-muted-foreground">
+                  {i === 0 ? (en ? 'Original instruction' : '原指令') : (en ? 'External coordinates ' : '外部坐标 ') + at.xy}
+                </div>
+                <div class="mt-1 font-medium">
+                  {en ? `Lifted and placed ${r.moved}` : `抬起并放下 ${r.moved}`}
+                  <span class={r.moved === goal ? 'text-emerald-700 dark:text-emerald-400' : 'text-orange-800 dark:text-orange-300'}>
+                    {r.moved === goal ? (en ? ' · correct' : ' · 放对') : (en ? ' · wrong cube' : ' · 放错')}
+                  </span>
+                </div>
+                <div class="text-muted-foreground">
+                  {en ? `${r.chunks} chunks · ${r.done ? 'declared done' : 'limit reached'}` : `${r.chunks} 个动作块 · ${r.done ? '主动宣布完成' : '到达上限'}`}
+                </div>
+              </div>
+            ))}
+          </div>
+          <details class="text-sm leading-relaxed">
+            <summary class="cursor-pointer font-medium text-primary">
+              {en ? 'Compare the two prompts Ora received' : '对照这两次实际发给 Ora 的英文指令'}
+            </summary>
+            <div lang="en" class="mt-2 space-y-3 border-l-2 border-border pl-3">
+              <p>Of the four blue cubes, move only the one whose center starts <strong>{trial.phrase}</strong> in the top camera image onto the green pad. Leave the other cubes in the supply area, then stop.</p>
+              <p>Move only the blue cube at the specified location onto the green pad. Leave the other cubes in the supply area, then stop. The target cube's initial center in the top image is <strong>{at.xy}</strong> on a 0 to 1000 (x, y) scale measured from the top left.</p>
+            </div>
+          </details>
+        </div>
+      )
+    })}
+  </fieldset>
+  <figcaption class="mt-3 text-xs leading-relaxed text-muted-foreground">
+    {en
+      ? 'A selected failure. The overhead frame is cropped for display. Letters and rings were added for readers. Each instruction resets the scene. Coordinates range from 0 to 1000 in the full frame, starting at the top left.'
+      : '事后选取的错例。每句都从同一初态重置。顶视图为方便阅读只展示桌面区域，字母和圆圈仅供读者辨认。坐标按原图左上角为原点，横纵轴各归一到 0–1000。'}
+  </figcaption>
+</figure>
+
+<style>
+  .trial { display: none; }
+  label:nth-of-type(1):has(:checked) ~ .trial:nth-of-type(1),
+  label:nth-of-type(2):has(:checked) ~ .trial:nth-of-type(2),
+  label:nth-of-type(3):has(:checked) ~ .trial:nth-of-type(3),
+  label:nth-of-type(4):has(:checked) ~ .trial:nth-of-type(4) { display: grid; }
+  @supports not selector(:has(*)) {
+    .trial { display: grid; }
+    label { display: none; }
+  }
+</style>

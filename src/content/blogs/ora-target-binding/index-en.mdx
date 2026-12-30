@@ -1,0 +1,208 @@
+---
+title: 'Ora picked a blue cube. Did it pick the right one?'
+description: 'Four identical cubes, four instructions and 44 layouts. What decoding, distillation and a coordinate cue taught me about linking words to robot actions.'
+publishDate: 2026-12-30
+category: research
+tags:
+  - embodied ai
+  - vla
+language: en
+heroImage:
+  src: '../../../assets/covers/ora-spatial-action-gap.webp'
+  alt: 'An illustration of a gripper lifting the red cube on the right while a white ring marks the left one.'
+  width: 1200
+  height: 675
+  color: '#476879'
+---
+
+import OraTargetTrial from '@/components/embodied/OraTargetTrial.astro'
+import OraTargetScores from '@/components/embodied/OraTargetScores.astro'
+
+Four blue cubes sat on the table. I asked [Ora](https://huggingface.co/Amazon-FAR/Ora-BF16) to put the **second one from the right** on the green pad. It lifted B, set it down and declared the task complete.
+
+I reset the table and asked for the **third one from the left**. This time Ora moved C.
+
+Both instructions meant C. The simulator awarded two successes.
+
+<OraTargetTrial lang="en" />
+
+The original [ABC](https://github.com/Tonghe-Zhang/abc-rigor) task accepts any one cube of the requested color. I added the ordering constraint. To find out whether the arm followed “second from the right,” I needed to track the identity of the cube from the first frame to the last.
+
+I had started out trying to improve the last few centimeters of motion. The most revealing moment turned out to be **the first time a cube left the table**.
+
+## The wrong blue cube accounted for 75 successes
+
+Every layout had four instructions. For horizontal layouts I asked for the second cube from either end, then the third from either end. Vertical layouts used top and bottom. I reset the scene for each run and defined the target by its initial center. The policy saw the overhead and wrist cameras, proprioception and an English instruction. Object IDs were reserved for scoring.
+
+The original policy passed the color task in 169 of 176 runs. It placed the requested cube in 94 and a different cube of the same color in 75. It lifted the right cube first in 97 runs and lost only three of those before the end. Most failures were already visible at first lift.
+
+<OraTargetScores lang="en" />
+
+I then changed how the request reached Ora. An external program detected the four candidates, selected one and replaced the ordinal description with its coordinates. The same frozen controller now received the same point for “second from the right” and “third from the left.”
+
+| 44 layouts, four requests each | Original | External selection |
+| --- | ---: | ---: |
+| Correct first lift | 97/176 | 176/176 |
+| Correct placement and release | 94/176 | 174/176 |
+| Correct placement and self-declared completion | 43/176 | 66/176 |
+| All four requests correct | 4/44 | 43/44 |
+| Mean time per run | 56.9 s | 66.7 s |
+
+The existing controller could usually finish the job once it received a good target. The intervention also solved much of the original puzzle for it. All 88 pairs of equivalent descriptions became identical controller inputs within each pair and produced identical actions. **The assisted system earned 174/176. Ora's weights stayed fixed.**
+
+**Evaluation stopped partway through.** Of 64 planned layouts, 24 horizontal and 20 vertical layouts were fully verified. The assisted system gained 80 placements, or 45.5 percentage points, on that subset. If the remaining 80 paired runs all favored one side or the other, the full difference could range from 0 to 62.5 points. This is an interim result for one simulated task family. We have no physical robot result or official leaderboard score.
+
+<details>
+  <summary class="cursor-pointer font-medium">How selection and scoring worked</summary>
+
+  On red and blue layouts, color thresholds and connected components supplied the candidates. For each pair of successful demonstrations, we compared the initial view with the view after the move. The drop in colored pixels at a starting position indicated which cube had moved. Differences in horizontal and vertical ranks between the two moves supplied a preference for each direction and ordinal phrase. A tie or a failure to find four candidates preserved the original request.
+
+  First lift required a rise of at least 2 cm for at least 80 ms. A strict placement had to satisfy the native evaluator with only the intended cube fully on the pad, released, and no illegal action. A correct placement at the 64-chunk limit counted. Declaring completion was tracked separately. Saved controls were replayed to verify each final state.
+
+  Resampling whole layouts 50,000 times gave a descriptive 95% interval of +36.4 to +54.5 points on the completed subset. It captures variation across those 44 layouts and cannot account for missing layouts. Four instructions share one starting state.
+</details>
+
+## Two scores of 94 concealed 70 disagreements
+
+In a separate session I gave Ora just the overhead image and text and asked it to point at the target. Then I matched each answer to the corresponding manipulation trial.
+
+| Same layout and request | Placed correctly | Missed | Total |
+| --- | ---: | ---: | ---: |
+| Pointed correctly | 59 | 35 | 94 |
+| Wrong or missing point | 35 | 47 | 82 |
+| Total | 94 | 82 | 176 |
+
+The identical totals made a cheap pointing test look like a tempting substitute for closed-loop evaluation. Yet 35 correct points went with failed placements, and another 35 runs showed the reverse. The two sessions had different prompts, views and histories. They cannot tell us what the controller knew at the instant of a pick.
+
+A policy also needs to know **when to switch and when to stay**. Changing just the direction required a new target, yet the first lift stayed the same in 32 of 88 pairs. Changing both the direction and ordinal preserved the target, yet the policy lifted different cubes in 46 of 88 pairs. Making actions more sensitive to every wording change could make the second problem worse.
+
+## Earlier experiments that changed my mind
+
+[Ora](https://github.com/amazon-far/Ora) extends Qwen3.5-9B with action tokens and can generate text while controlling two arms. I started with two hypotheses. Quantization might cost the arm precision. And restoring some of Qwen's spatial reasoning might improve how the arm acts.
+
+### Finer decoding
+
+I kept the sampled action code as an anchor. On its four-dimensional quantization grid I looked at up to 81 points within one step along every axis. I took a temperature-weighted mean of their latent coordinates and passed it through the frozen decoder. I called this Soft-FSQ.
+
+The pilot went from 31 to 38 successes in 48 trials. Those seven additional successes warranted a stricter test.
+
+With temperature locked at 0.10, I ran eight ABC tasks with eight scene seeds each. Two sets of action sampling seeds gave the original policy **44/64 and 46/64**. Local decoding reached **48/64**. Against the original run with matched sampling seeds, it rescued six trials and lost two. The net gain of four fell short of the six disagreements between the two original runs. The two-sided exact McNemar test gave p = 0.289. Both prespecified criteria failed, so I stopped the planned ablations. Half the scene seeds had appeared in previous experiments.
+
+<details>
+  <summary class="cursor-pointer font-medium">Three smaller checks</summary>
+
+  - On the earlier 48 trials, MCRO training plus local decoding scored 37/48, versus 38/48 with local decoding alone. The full hard-decoding control after training was missing.
+  - Adding a contact servo reduced successes from 9/9 to 5/9 on the nine completed pairs.
+  - In a separate bimanual puzzle suite, the original policy scored 5/9 and local decoding 6/9. Each task had one seed. The sole extra win, a counting task, reached the time limit. Requiring voluntary completion left both at 3/9. I kept all three comparisons separate.
+</details>
+
+### Teaching spatial reasoning back to Ora
+
+Early 2B student runs tried action constraints, reasoning internalization and spatial reasoning supervision. Several variants all scored 0/16 on two tasks. That floor effect left little room to learn anything about the value of explicit reasoning.
+
+With **MimicOra 9B**, I trained on spatial questions using both student-generated and teacher-generated text prefixes. RoboSpatial improved from 143/350 in the first stage to 229/350 in the full version. Of the 86 additional answers, 73 came from pointing questions. In a retrospective check, I let the parser recognize an additional explicit coordinate format. With the answers unchanged, the scores became 178/350 and 230/350. Changing how the answers were read narrowed the gap by 34 questions.
+
+On plate arrangement, hanging a mug, a handover and righting a cup, the original policy and both training stages all scored **10/16**. The trained versions rescued one mug trial and lost a plate trial. The original used hard decoding and the trained versions used soft decoding, so training and decoding effects remain entangled.
+
+I also tried interpolating the two models' weights. At a 50% mix, OCRBench went from 791/1000 to 877/1000. In a separate short manipulation screen, successes went from 5/8 without interpolation to 0/8 at 50%. The protocols differed and the archived weights could not be matched byte for byte. The engineering lesson was to keep testing control while restoring text recognition.
+
+### Pairing the same demonstrations differently
+
+I kept 11 source control sequences and ran six small LoRA variants. Four crossed two choices, adding filtered Qwen soft targets and broadening color–direction coverage from 22 to 44 combinations. The other two compared repeating one instruction against demonstrating two different targets in the same view. This was an early test of paired data.
+
+| Test | Original Ora | Prespecified joint variant |
+| --- | ---: | ---: |
+| EmbSpatial vertical relations | 794/1198 | 792/1198 |
+| Tabletop spatial questions | 184/192 | 187/192 |
+| Two matching cubes, exact placement | 45/48 | 46/48 |
+| Same layouts, new action seed | 46/48 | 46/48 |
+| Four matching cubes, 32 other layouts | 37/64 | 36/64 |
+
+Qwen answered 901/1198 vertical questions correctly, 107 more than Ora. Yet among 176 tabletop questions used for training, Qwen reliably solved only six that Ora missed. **Before picking a teacher, look at the particular mistakes it can correct.**
+
+With four matching cubes, the repeated-instruction variant scored 37/64 and the two-target variant 35/64. This small study showed no stable advantage for pairing. The two-cube baseline was already at 45/48. Even fixing every failure would leave it short of the planned ten-point gain. That ceiling led me to four cubes.
+
+<details>
+  <summary class="cursor-pointer font-medium">What the six fine-tuning runs cost</summary>
+
+  One 80 GB A100 ran all six variants. I froze the BF16 backbone, vision tower and action codec and added rank-8 LoRA to the query and value projections of five language layers, for 696,320 trainable parameters. Each variant ran 44 updates on 1,596 action chunks and 704 spatial question inputs. With gradients truncated across chunks, each training loop took roughly 8.2–8.5 minutes and peaked at about 23.4 GiB of PyTorch allocated memory.
+
+  These timings cover a small fixed-supervision loop. Data collection, teacher caching, loading and closed-loop evaluation cost extra. We have yet to complete online on-policy distillation or isolate the role of reasoning text while holding visual memory fixed.
+</details>
+
+## What did the external selector contribute?
+
+In an earlier occlusion test, three covers hid the cubes before the policy had to choose which cover to lift. The original instruction got 6/12 first choices right. Looking up locations from Ora's own reading of the colors, doing so from Qwen's reading, and supplying the correct location all scored 9/12. The branches shared one physical starting state and measured only the first choice. Even a simple lookup deserved a place among the controls.
+
+For a separate test I removed the red and blue detector and asked for yellow, orange, purple and cyan. These colors had not been targets for this selector's training, though they could have appeared as distractors. We completed 24 of 32 planned layouts, with two instructions each.
+
+| Input to the controller | Correct placement | Both requests correct |
+| --- | ---: | ---: |
+| Original request | 32/48 | 9/24 |
+| Ora points directly, then receives that point | 28/48 | 7/24 |
+| Ora lists four centers, an external selector chooses | 47/48 | 23/24 |
+
+Direct pointing cost four successes. Of the 19 net gains between the last two rows, 17 came with a wrong point becoming correct. The last row includes two successful fallbacks to the original request. On one layout both coordinate estimates were close to the requested cube, yet the controller moved a different cube both times. The original instruction worked.
+
+The learned selector also had to compete with sorting. Given the same four candidates and a template asking for either middle rank, both picked the same object. In another static test, adding a valid description along a second axis for the same action improved a paired selector from 200/256 to 248/256. Ordinary positive labels and direct sorting both reached 256/256. **Broader descriptions look useful. A special loss still needs to earn its place.**
+
+On eight layouts I simplified the prompt and highlighted the target either on the first call only or on later calls only. Early cues gave 15/16 correct placements and late cues gave 5/16. Relative to no highlight, late cues changed all 16 control trajectories but changed the first lifted object only once. Changing the motion can leave the decision intact. The first call could generate text alone, so this result cannot localize the effect to a particular action token.
+
+## When should the robot stop?
+
+Back in the original 176 runs, Ora declared completion 78 times. In 35 of those, it had placed the wrong object. Conversely, 51 correct placements ran to the time limit.
+
+I replayed the controls to chunks 56, 60 and 64 separately, drained the queued controls and checked the physical state. In 48 of those 51 runs the placement was correct at all three checkpoints. Another 39 runs passed the color criterion at all three checkpoints with the same wrong cube.
+
+A policy trained to recognize a stationary blue cube on the pad could announce a mistake sooner. I want completion checks to retain both the initial request and the identity of the moved object. These offline checkpoints tell us about specific instants. They do not measure the performance of a live stopping policy.
+
+## How to test whether vision and language jointly control action
+
+Give the policy two feasible requests for the same scene. Then give it two scenes where the correct response to the same words changes. Verify first that both targets are reachable. Here is a minimal example.
+
+Two identical blue cubes A and B stay fixed. A red dot painted on the table changes position so that it is closer to one cube or the other. Only the evaluator sees the letters.
+
+| Proposed test | Move the nearer cube | Move the farther cube |
+| --- | :---: | :---: |
+| Dot near A | A | B |
+| Dot near B | B | A |
+
+Across a row, a change of words requires a switch. Down a column, a change of view requires a switch. Along a diagonal, both inputs change and the original target should stay the same. A fixed choice rule using only the instruction or only the image can solve at most two cells.
+
+This is a **proposed test**. I would score the fraction of new layouts where all four placements succeed, then vary the phrasing, positions, number of objects and reference objects. Merely detecting a change of action could reward a switch to the wrong object.
+
+We did run a related development experiment. A and B and their grasp paths stayed fixed. Only the colors of peripheral cubes changed. When the sequence of blue cubes changed from “L A B R” to “A B R E,” the same request for the second from the left had to switch from A to B. Asking for the first now had to recover A. A control view changed peripheral colors while preserving the intended target.
+
+Each of 14 complete physical groups contained three views, two targets and two ways of counting. All 168 runs passed the color check, but only 104 placed the required object. In 28 pairs where changing the view required a switch under the same instruction, both runs were correct in just seven pairs. No group passed all twelve requests. The 28 pairs share 14 physical setups. This task also requires ordinal reasoning beyond the proposed four-cell test.
+
+### The next comparison
+
+The development material is ready. Sixteen physical groups supplied 32 independent successful controls. Rendering them across 48 initial views gave two target choices per view and 96 training pairs. Rewording a request broadens language coverage while leaving the number of independent grasps unchanged.
+
+I want ordinary behavior cloning and a paired-action variant to see exactly the same examples. Both learn from correct demonstrations. For the paired variant I also score the first full action chunk from both valid demonstrations under the same initial observation and instruction. The chunk that fits the request should score higher. The two actions swap roles under the other request. Only the first chunk is directly comparable because the cameras see different worlds once motion begins. A control that simply upweights the first correct chunk would help isolate any benefit from the negative example.
+
+At deployment, remove coordinates, marks and sorting. Start the original model and both trained variants from the same new layouts. Can each complete both requests for different targets under unfamiliar wording? **This training round and its planned 192 rollouts have yet to start.** The red-dot example is a separate proposed stress test.
+
+I keep coming back to the run where the robot moved B and confidently stopped. Even if the next model answers more questions correctly, I want to reset that table and ask for the second cube from the right. This time C should be on the pad.
+
+## Data and reading
+
+[Download the 496 per-run records (CSV)](/media/ora-target-binding/ora-trials.csv). The red/blue panel contributes 44 × 4 × 2 runs and the additional colors contribute 24 × 2 × 3. This file covers fully verified groups in those two panels. Earlier experiments and other diagnostics are separate.
+
+<details>
+  <summary class="cursor-pointer font-medium">Recomputing the counts</summary>
+
+  Group by `panel` and `policy`. The red/blue panel is `heldout`, and the additional colors are `transfer`. Policies are `native` for the original, `text` for external detection and coordinates, `direct` for direct pointing and `learned` for enumeration followed by external selection.
+
+  Rows with the same `layout` share a starting scene. The letters in `goal` and `first_lift` run A–D from left to right or top to bottom. Compare `native_pass` with `strict_pass`. Correct voluntary completion also requires `stop` equal to `task_done`. Sum the minimum strict score within each layout to count fully correct layouts. The independent pointing score `point_correct` applies only to the original policy in the red/blue panel. Blank means inapplicable.
+</details>
+
+These papers address different parts of the question. The cube interventions and proposed dot test above are our own designs.
+
+- [When Vision Overrides Language](https://arxiv.org/abs/2602.17659) changes the valid instruction in a fixed scene to see whether the policy sticks to a familiar target.
+- [When Instructions Retrieve Trajectories](https://arxiv.org/abs/2609.39971) looks at the other direction, giving the same instruction in distinguishable scenes that require different actions. It also studies joint training on paired demonstrations.
+- [Encoded but Not in Control](https://arxiv.org/abs/2610.06235) separates reading a target out of model representations from observing which target the robot chooses. Our separate pointing test measures an output and leaves the internal representation untested.
+- [LangForce, ICML 2026](https://proceedings.mlr.press/v306/lian26d.html) estimates vision-only and instruction-conditioned action distributions to study what the words contribute.
+- [Winoground, CVPR 2022](https://arxiv.org/abs/2204.03162) tests compositional matching with two images and two captions. Applying that intuition to a robot requires it to execute each choice.
+
+Related notes include [the first two-cube comparison](/en/#ora-spatial-gap) and [the last look before release](/en/blog/skydive-ada-ora).

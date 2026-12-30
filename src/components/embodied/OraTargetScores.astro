@@ -1,0 +1,85 @@
+---
+import { readFileSync } from 'node:fs'
+
+interface Props {
+  lang: 'zh' | 'en'
+}
+
+const en = Astro.props.lang === 'en'
+const [header, ...rows] = readFileSync('public/media/ora-target-binding/ora-trials.csv', 'utf8').trim().split(/\r?\n/)
+const keys = header.split(',')
+const trials = rows.filter(line => line.startsWith('heldout,')).map(line => {
+  const cells = line.split(',')
+  const get = (key: string) => cells[keys.indexOf(key)]
+  const strict = get('strict_pass') === '1'
+  return {
+    policy: get('policy'),
+    layout: get('layout'),
+    color: get('native_pass') === '1',
+    strict,
+    stopped: strict && get('stop') === 'task_done'
+  }
+})
+const metrics = [
+  { key: 'color', label: en ? 'Color' : '颜色达标' },
+  { key: 'strict', label: en ? 'Exact cube' : '指定实体' },
+  { key: 'stopped', label: en ? 'Correct + done' : '放对且主动停' }
+] as const
+const policies = [
+  { key: 'native', label: en ? 'Original Ora' : '原版 Ora' },
+  { key: 'text', label: en ? 'External selection' : '外部选点' }
+]
+---
+
+<figure class="scores not-prose my-7 text-sm">
+  <fieldset class="min-w-0">
+    <legend class="mb-3 font-medium">{en ? 'Score the same runs three ways' : '同一批操作，换一种计分方式'}</legend>
+    <div class="flex flex-wrap gap-2">
+      {metrics.map(({ label, key }) => (
+        <label class="flex flex-auto cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-border px-2 py-2 font-medium has-[:checked]:border-primary has-[:checked]:bg-primary/10">
+          <input type="radio" name={`metric-${Astro.props.lang}`} value={key} checked={key === 'strict'} class="accent-primary" />
+          {label}
+        </label>
+      ))}
+    </div>
+    {policies.map(policy => {
+      const data = trials.filter(t => t.policy === policy.key)
+      return (
+        <div class="mt-4">
+          <div class="mb-1.5 flex flex-wrap justify-between gap-x-2">
+            <span>{policy.label}</span>
+            {metrics.map(({ key, label }) => (
+              <strong class={`count ${key} tabular-nums`}>
+                <span class="sr-only">{label} </span>
+                {data.filter(t => t[key]).length} / {data.length}
+              </strong>
+            ))}
+          </div>
+          <svg viewBox="0 0 528 44" class="w-full text-teal-700 dark:text-teal-400" aria-hidden="true">
+            {data.map(({ layout, color, strict, stopped }, i) => (
+              <rect class:list={['cell', { color, strict, stopped }]} x={Math.floor(i / 4) * 12} y={(i % 4) * 11} width="9.75" height="9" rx="1.5">
+                <title>{layout}</title>
+              </rect>
+            ))}
+          </svg>
+        </div>
+      )
+    })}
+  </fieldset>
+  <figcaption class="mt-3 text-xs leading-relaxed text-muted-foreground">
+    {en
+      ? 'Each column is one layout, with four instructions from top to bottom. Teal marks a pass. Columns 1–24 use left/right, the rest use top/bottom. Both policies use the same order.'
+      : '一列对应一种摆法，从上到下是四句指令。青色表示通过。前 24 列左右数，后 20 列上下数。两组按同一顺序排列。'}
+  </figcaption>
+</figure>
+
+<style>
+  .cell { fill: currentColor; opacity: 0.13; }
+  .count { display: none; }
+  .scores:has([value="color"]:checked) .color,
+  .scores:has([value="strict"]:checked) .strict,
+  .scores:has([value="stopped"]:checked) .stopped { display: inline; opacity: 1; }
+  @supports not selector(:has(*)) {
+    .scores { display: none; }
+  }
+</style>

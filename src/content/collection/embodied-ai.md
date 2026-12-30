@@ -7,6 +7,7 @@ heroImage:
   src: '../../assets/projects/embodied-chip-bench.jpg'
   alt: 'Embodied AI & Systems'
 bloglist:
+  - ora-target-binding
   - skydive-ada-ora
   - embodied-action-paradigms-2026
   - pi1-embodied-intelligence
